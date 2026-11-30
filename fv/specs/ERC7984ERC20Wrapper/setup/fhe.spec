@@ -12,12 +12,18 @@
  * Assumptions (everything proved on top of this file excludes their negation):
  *  F1. Homomorphic arithmetic is exact modulo 2^64; comparisons and select are exact.
  *  F2. A result handle is a deterministic function of the operation and its operand handles, and
- *      distinct computations give distinct handles (keccak collision freedom). Provenance is acyclic:
+ *      distinct computations give distinct handles (keccak collision freedom). The real handle also hashes
+ *      the chain id, the previous block hash and the block timestamp, so equal computations get equal
+ *      handles only within one block; the model gives them equal handles in every block. Provenance is acyclic:
  *      a result ranks above each of its operands (`hRank`), so no handle is, directly or through
  *      other operations, its own operand. A free pre-state could otherwise hold handles that equal
  *      results the transaction computes later from them.
  *  F3. The plaintext behind a handle never changes (`fheVal` is fixed for the whole rule).
- *  F4. The coprocessor's own ACL checks on operands are not modelled: every operation succeeds.
+ *  F4. Every operation succeeds. The model drops these reverts of the real host contracts: the executor's
+ *      check that the caller may use each operand, its type and scalar-range checks, and its limits on FHE
+ *      work (HCU) per transaction and per block; the ACL's check in `allow`, `allowTransient` and
+ *      `allowForDecryption` that the caller may use the handle, its deny list and its pause; and the input
+ *      verifier's check of an input proof.
  *  F5. KMS signature verification either accepts or rejects (ghost `kmsAccepts`). Whether the
  *      accepted cleartext equals the decrypted handle is the KMS's guarantee; rules that need it
  *      state it explicitly (`fheVal(handle) == cleartext`).

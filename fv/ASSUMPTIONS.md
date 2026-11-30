@@ -1,4 +1,6 @@
-# Assumptions of the ERC7984ERC20Wrapper specs
+# Assumptions of the specs
+
+The ERC7984ERC20Wrapper specs come first; the specs of the FHEVM host contracts, which check the wrapper specs' FHE and ACL model, are in the [last section](#specs-of-the-fhevm-host-contracts).
 
 Every require in `specs/ERC7984ERC20Wrapper/` that is not the `requireInvariant` of a proved invariant, and every Prover setting or summary that removes behaviour. A result holds only under the assumptions its rule uses. Hypotheses, the requires that state the "if" part of a property (their reason strings start with "the property", "public condition of the property" or "rule hypothesis"), are part of the rule's statement and are not listed here.
 
@@ -65,12 +67,18 @@ Paths are relative to `fv/specs/ERC7984ERC20Wrapper/`. All seven confs in `fv/co
 The requires in `trivialHandle`, `cvlFheBin`, `cvlFheSelect`, `cvlTrivial` and `cvlVerify` (`setup/fhe.spec`): a result is never the uninitialized handle, it records the operation and operands that produced it, and it ranks above each operand (`hRank`).
 
 - **Reason.** A handle is a hash of its operation and operands, so equal handles mean equal computations, and a handle cannot be its own ancestor.
+- **What the model leaves out.** The real handle also hashes the chain id, the previous block hash and the block timestamp (`FHEVMExecutor._binaryOp`, `_ternaryOp` and `trivialEncrypt` in `node_modules/@fhevm/host-contracts-cleartext/src/contracts/`, version 0.13.0-1). Equal computations therefore get equal handles only within one block. The model gives them equal handles in every block, so in a rule that makes several calls it cannot tell apart handles that different blocks would separate.
 
 ### A11. FHE and ACL operations never revert (F4)
 
 The `Impl` summaries of `setup/fhe.spec`.
 
-- **Reason.** The FHE operations are external calls to the coprocessor and the ACL, which the Prover cannot resolve, so they are summarized. Their checks that the caller may use each operand handle are not modelled, and `Impl.verify` accepts every input proof. Rules that assert a call does not revert hold only while the wrapper is allowed on every handle it uses, which storedBalanceHandlesRemainAclAccessible and storedTotalSupplyHandleRemainsAclAccessible (`acl.spec`) state for the stored handles.
+- **Reason.** The FHE operations are external calls to the coprocessor and the ACL, which the Prover cannot resolve, so they are summarized.
+- **Reverts the model drops.** Compared with the host contracts (`FHEVMExecutor`, `ACL` and `InputVerifier` in `node_modules/@fhevm/host-contracts-cleartext/src/contracts/`, version 0.13.0-1):
+  - the executor reverts when the caller may not use an operand handle, on an operand of the wrong type or a scalar out of range, and when the FHE work (HCU) of the transaction or the block exceeds its limit;
+  - the ACL's `allow`, `allowTransient` (when the executor does not call it) and `allowForDecryption` revert when the caller may not use the handle, when the caller is on the ACL's deny list, and while the ACL is paused;
+  - `Impl.verify` accepts every input proof.
+- **Effect on the rules.** A rule that asserts a call does not revert holds only while none of these reverts happens. For the handles the wrapper stores, storedBalanceHandlesRemainAclAccessible and storedTotalSupplyHandleRemainsAclAccessible (`acl.spec`) show that the wrapper keeps its permission. Results of FHE operations are transiently allowed to the wrapper, in the model as in the executor. An amount that a caller passes as an existing handle is the remaining case: transferDoesNotDependOnSecrets and transferFromDoesNotDependOnSecrets (`transfer.spec`) state as a public condition that the wrapper may use it. The deny list, the pause, the type checks and the HCU limits are outside every rule.
 
 ### A12. A transfer-and-call receiver either reverts or answers, and changes no state (R1)
 
@@ -114,3 +122,28 @@ All confs: `"optimistic_hashing": true`, `"hashing_length_bound": "1024"`.
 - **The constructor's `decimals()` query.** The Prover cannot resolve this `staticcall` in constructor code and havocs only its return value. That covers every answer of the token, a failure and a malformed reply, so it removes no behaviour; constructorDerivesDecimalsAndRate (`params.spec`) is stated over the outcomes for that reason.
 - **`--rule_sanity none` for advertisesTokenWrapperAndReceiverInterfaces.** `supportsInterface` reads no state, so the condition holds in every state and the sanity check for a trivial postcondition fails by construction. Turning it off removes no behaviour.
 - **Filters.** Views are left out of rules that look for a state change. `onTransferReceived` is left out of surplusUnchangedByWrapperOperations because callbackWrapConsumesDeliveredAmount states its exact effect.
+
+## Specs of the FHEVM host contracts
+
+`specs/FHEVMHost/acl.spec` (`host_acl.conf`) and `specs/FHEVMHost/executor.spec` (`host_executor.conf`) check the ACL and FHE-operation model of `specs/ERC7984ERC20Wrapper/setup/fhe.spec` against the host contracts in `node_modules/@fhevm/host-contracts-cleartext/src/contracts/` (version 0.13.0-1), through the harnesses in `fv/harnesses/host/`. The deployment-generated address file they import is replaced by `fv/harnesses/host/fhevm-config/addresses.sol`, with the addresses of the local deployment.
+
+### H1. The transient permission list is short, and no permission key is small
+
+`requireSaneTransientList(h2, a2)` in allowTransientGrantsOnlyThatTransientPermission (`acl.spec`): the list length in transient slot 0 is below 2^64, and the key `keccak256(h2, a2)` is at least 2^64.
+
+- **Reason.** `allowTransient` appends each key to a list in transient storage, in slots 1 to length. A rule starts from arbitrary transient storage, so without these requires the Prover made the next list slot the key slot of another permission ([job 60e86e7e](https://prover.certora.com/output/6893/60e86e7e83994960bad5518a77162c34): length 10000, key 10001). On a chain, transient storage is empty when a transaction starts and the list grows by one per `allowTransient` call; a keccak256 output below 2^64 has probability 2^-192.
+
+### H2. The executor's other host contracts
+
+Summaries of `_.checkHCUFor...` and `_.verifyInput` (`executor.spec`): the HCU limit and the input verifier either refuse (ghosts `hcuRefuses`, `inputVerifierRefuses`) or accept, and the verifier returns an arbitrary handle.
+
+- **Reason.** They are at constant addresses outside the scene. Refusing or accepting covers every answer, so the summaries remove no behaviour of the executor; they leave out why the HCU limit refuses.
+
+### Not assumptions
+
+- **The ACL inside `executor.spec`** is the ghost model of `fhe.spec`, with the revert condition that `acl.spec` proves for a call from the executor (allowTransientRevertsExactlyWhen) and the effect that allowTransientGrantsOnlyThatTransientPermission proves.
+- **`require handles.length == 1`** in the `allowForDecryption` rules is a hypothesis: `Impl.makePubliclyDecryptable` passes one handle.
+- **The operand types and values** required in the `...RevertsOnlyForListedReasons` rules of `executor.spec` are hypotheses: the types the wrapper computes on.
+- **`require e.msg.value == 0`** in the rules that state exactly when a call reverts: the entry points are non-payable.
+- **Filters.** `upgradeToAndCall` is left out of the ACL's parametric rules, because an upgrade replaces the code they are about. `multicall` is left out because it delegatecalls the ACL's own entry points, each of which those rules cover.
+- **Library summary.** `Strings.toString` returns an arbitrary string (`acl.spec`); only `getVersion()` uses it and no rule reads its answer.

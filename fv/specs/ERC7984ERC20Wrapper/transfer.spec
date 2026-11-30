@@ -17,15 +17,20 @@ import "setup/invariants.spec";
 import "setup/transfers.spec";
 
 /// When every public condition holds (non-zero recipient, and the amount is either a verified input or an existing
-/// handle the caller may use), a transfer does not fail, whatever the balances and amount; an insufficient balance
-/// moves nothing instead. ERC7984 has no transfer that takes a handle argument; an empty input proof makes
-/// `FHE.fromExternal` use the input as an existing handle.
+/// handle that both the caller and the wrapper may use), a transfer does not fail, whatever the balances and amount;
+/// an insufficient balance moves nothing instead. ERC7984 has no transfer that takes a handle argument; an empty input
+/// proof makes `FHE.fromExternal` use the input as an existing handle. `FHE.fromExternal` checks only the caller, but
+/// the coprocessor rejects an operand that the wrapper may not use, so the wrapper's permission is a public condition
+/// too. The model does not check it (F4, ASSUMPTIONS.md A11), so the rule states it. Two more public conditions are
+/// outside the model and therefore not stated: a non-empty proof must be valid, and an existing handle must encode the
+/// euint64 type, which the executor checks and `FHE.fromExternal` does not. Neither depends on an encrypted value.
 rule transferDoesNotDependOnSecrets(env e, address to, ERC7984ERC20WrapperHarness.externalEuint64 input, bytes proof) {
     requireBooksInvariants();
     require e.msg.value == 0, "confidentialTransfer is non-payable and the rule asserts that it does not revert";
     require e.msg.sender != 0, "chain fact: no transaction has the zero address as sender, and ERC-7984 rejects it as the sender of a transfer";
     require to != 0, "public condition of the property: a non-zero recipient";
-    require proof.length > 0 || cvlIsAllowed(input, e.msg.sender), "public condition of the property: the input is verified, or the caller may use it as an existing handle";
+    require proof.length > 0 || (cvlIsAllowed(input, e.msg.sender) && cvlIsAllowed(input, currentContract)),
+        "public condition of the property: the input is verified, or the caller and the wrapper may both use it as an existing handle";
 
     confidentialTransfer@withrevert(e, to, input, proof);
 
@@ -38,7 +43,8 @@ rule transferFromDoesNotDependOnSecrets(env e, address from, address to, ERC7984
     require e.msg.value == 0, "confidentialTransferFrom is non-payable and the rule asserts that it does not revert";
     require from != 0 && to != 0, "public condition of the property: ERC-7984 rejects the zero address as sender or recipient";
     require isOperator(e, from, e.msg.sender), "public condition of the property: the caller is an authorized operator of the sender";
-    require proof.length > 0 || cvlIsAllowed(input, e.msg.sender), "public condition of the property: the input is verified, or the caller may use it as an existing handle";
+    require proof.length > 0 || (cvlIsAllowed(input, e.msg.sender) && cvlIsAllowed(input, currentContract)),
+        "public condition of the property: the input is verified, or the caller and the wrapper may both use it as an existing handle";
 
     confidentialTransferFrom@withrevert(e, from, to, input, proof);
 
