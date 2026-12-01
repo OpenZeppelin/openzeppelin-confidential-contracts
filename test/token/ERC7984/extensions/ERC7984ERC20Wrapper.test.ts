@@ -262,7 +262,7 @@ describe('ERC7984ERC20Wrapper', function () {
     it('unwrap full balance', async function () {
       await this.wrapper
         .connect(this.holder)
-        .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address));
+        .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address), '0x');
       await publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder);
 
       await expect(this.token.balanceOf(this.holder)).to.eventually.equal(ethers.parseUnits('1000', 18));
@@ -354,7 +354,7 @@ describe('ERC7984ERC20Wrapper', function () {
       const balanceHandle = await this.wrapper.confidentialBalanceOf(this.holder);
       await allowHandle(this.holder, this.operator, balanceHandle);
 
-      await expect(this.wrapper.connect(this.operator).unwrap(this.holder, this.holder, balanceHandle))
+      await expect(this.wrapper.connect(this.operator).unwrap(this.holder, this.holder, balanceHandle, '0x'))
         .to.be.revertedWithCustomError(this.wrapper, 'ERC7984UnauthorizedSpender')
         .withArgs(this.holder, this.operator);
     });
@@ -362,8 +362,8 @@ describe('ERC7984ERC20Wrapper', function () {
     it('with a value not allowed to sender', async function () {
       const totalSupplyHandle = await this.wrapper.confidentialTotalSupply();
 
-      await expect(this.wrapper.connect(this.recipient).unwrap(this.recipient, this.recipient, totalSupplyHandle))
-        .to.be.revertedWithCustomError(this.wrapper, 'ERC7984UnauthorizedUseOfEncryptedAmount')
+      await expect(this.wrapper.connect(this.recipient).unwrap(this.recipient, this.recipient, totalSupplyHandle, '0x'))
+        .to.be.revertedWithCustomError(this.wrapper, 'SenderNotAllowedToUseHandle')
         .withArgs(totalSupplyHandle, this.recipient);
     });
 
@@ -439,7 +439,7 @@ describe('ERC7984ERC20Wrapper', function () {
       it('is 0 by default', async function () {
         await this.wrapper
           .connect(this.holder)
-          .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address));
+          .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address), '0x');
 
         const [, unwrapRequestId] = (await this.wrapper.queryFilter(this.wrapper.filters.UnwrapRequested()))[0].args;
         await expect(this.wrapper.$_unwrapRequestMetadata(unwrapRequestId)).to.eventually.equal(`0x${'00'.repeat(12)}`);
