@@ -132,7 +132,7 @@ Swapping from a confidential ERC-7984 to another confidential ERC-7984 is a bit 
 
 [source,solidity]
 ----
-include::api:example$SwapERC7984ToERC7984.sol[lines=8..23]
+include::api:example$SwapERC7984ToERC7984.sol[lines=11..31]
 ----
 
 The steps are as follows:
