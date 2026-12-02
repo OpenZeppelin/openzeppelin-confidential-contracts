@@ -27,7 +27,7 @@ An operator is an address that has the ability to move tokens on behalf of anoth
 
 ```typescript
 const alice: Wallet;
-const expirationTimestamp = Math.round(Date.now()) + 60 * 60 * 24; // Now + 24 hours
+const expirationTimestamp = Math.round(Date.now() / 1000) + 60 * 60 * 24; // Now + 24 hours
 
 await tokenContract.connect(alice).setOperator(bob, expirationTimestamp);
 ```
