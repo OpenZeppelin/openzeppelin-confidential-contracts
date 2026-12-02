@@ -17,10 +17,9 @@ contract ERC7984FreezableMock is ERC7984Mock, ERC7984Freezable, HandleAccessMana
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override(ERC7984Mock, ERC7984Freezable) returns (euint64) {
-        return super._update(operator, from, to, amount, memo, bypassRestrictions);
+        return super._update(operator, from, to, amount, memo);
     }
 
     // solhint-disable-next-line func-name-mixedcase

@@ -157,19 +157,5 @@ describe('ERC7984Freezable', function () {
     await expect(tx).to.changeConfidentialBalances(this.token, [this.recipient, this.anyone], [0, 0]);
   });
 
-  it('refund bypasses restrictions applied during callback', async function () {
-    const receiver = await ethers.deployContract('ERC7984ReceiverMutatorMock');
-    await this.token.connect(this.holder)['$_mint(address,uint64)'](this.holder.address, 1000);
-
-    await expect(
-      this.token
-        .connect(this.holder)
-        ['confidentialTransferAndCall(address,uint64,bytes)'](
-          receiver,
-          400,
-          ethers.AbiCoder.defaultAbiCoder().encode(['uint8', 'address'], [1, ethers.ZeroAddress]),
-        ),
-    ).to.changeConfidentialBalance(this.token, this.holder, 0);
-  });
   shouldBehaveLikeERC7984(name, symbol, decimals);
 });

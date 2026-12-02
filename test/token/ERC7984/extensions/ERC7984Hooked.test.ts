@@ -181,20 +181,6 @@ describe('ERC7984Hooked', function () {
         ).to.changeConfidentialBalance(this.token, this.recipient, approve ? 100 : 0);
       });
     }
-
-    it('refund bypasses pre-transfer hooks disabled during callback', async function () {
-      const receiver = await ethers.deployContract('ERC7984ReceiverMutatorMock');
-
-      await expect(
-        this.token
-          .connect(this.holder)
-          ['confidentialTransferAndCall(address,uint64,bytes)'](
-            receiver,
-            4000,
-            ethers.AbiCoder.defaultAbiCoder().encode(['uint8', 'address'], [2, this.hookModule.target]),
-          ),
-      ).to.changeConfidentialBalance(this.token, this.holder, 0);
-    });
   });
 
   describe('isModuleManager', async function () {
