@@ -113,14 +113,28 @@ Swapping is one of the most primitive use-cases for fungible tokens. Below are e
 
 Swapping from a non-confidential ERC-20 to a confidential ERC-7984 is simple and actually done within the `ERC7984ERC20Wrapper`. See the excerpt from the `wrap` function below.
 
+NOTE: Calling the `ERC7984-_update` without checking the result is generally unrecommended. Here, we use the force transfer functionality to mitigate this issue.
+
 [source,solidity]
 ----
-function wrap(address to, uint256 amount) public virtual returns (euint64) {
-    // take ownership of the tokens
+function wrap(address to, uint256 amount) public virtual override returns (euint64) {
     SafeERC20.safeTransferFrom(IERC20(underlying()), msg.sender, address(this), amount - (amount % rate()));
 
-    // mint confidential token (bypassing restrictions, see below)
-    return _update(msg.sender, address(0), to, FHE.asEuint64(SafeCast.toUint64(amount / rate())), bytes32(0), true);
+    euint64 wrappedAmountSent = _update(
+        operator,
+        address(0),
+        to,
+        FHE.asEuint64(SafeCast.toUint64(amount / rate())),
+        bytes32(0),
+        true
+    );
+
+    emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
+    if (to != msg.sender) {
+        FHE.allowTransient(wrappedAmount, msg.sender);
+    }
+
+    return wrappedAmount;
 }
 ----
 
@@ -132,7 +146,7 @@ Swapping from a confidential ERC-7984 to another confidential ERC-7984 is a bit 
 
 [source,solidity]
 ----
-include::api:example$SwapERC7984ToERC7984.sol[lines=8..23]
+include::api:example$SwapERC7984ToERC7984.sol[lines=11..31]
 ----
 
 The steps are as follows:
