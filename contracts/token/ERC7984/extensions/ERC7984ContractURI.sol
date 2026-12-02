@@ -3,23 +3,21 @@
 
 pragma solidity ^0.8.26;
 
+import {IERC7572} from "../../../interfaces/IERC7572.sol";
 import {ERC7984} from "../ERC7984.sol";
 
 /**
  * @dev Extension of {ERC7984} that adds a {contractURI} function as defined in
  * https://eips.ethereum.org/EIPS/eip-7572[ERC-7572].
  */
-abstract contract ERC7984ContractURI is ERC7984 {
-    /// @dev Event emitted when the contract URI is changed.
-    event ContractURIUpdated();
-
+abstract contract ERC7984ContractURI is ERC7984, IERC7572 {
     string private _contractURI;
 
     constructor(string memory contractURI_) {
         _setContractURI(contractURI_);
     }
 
-    /// @dev Returns the contract URI.
+    /// @inheritdoc IERC7572
     function contractURI() public view virtual returns (string memory) {
         return _contractURI;
     }
