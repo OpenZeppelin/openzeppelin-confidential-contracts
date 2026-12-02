@@ -239,88 +239,65 @@ export function shouldBehaveLikeERC7984(name: string, symbol: string, decimals: 
                 this.recipientContract = await ethers.deployContract('ERC7984ReceiverMock');
               });
 
-              it('refund does not carry the memo', async function () {
-                const eamount = await encryptedAmount(this.token, this[operator] ?? this.holder, 100n);
+              it('with callback accepting the transfer', async function () {
+                const amount = 100n;
+                const eamount = await encryptedAmount(this.token, this[operator] ?? this.holder, amount);
 
-                await expect(callTransfer(this.token, this.holder, this.recipient, eamount, this[operator]))
-                  .to.emit(this.token, 'ConfidentialTransfer')
-                  .withArgs(this.holder, this.recipient, anyValue, memo ?? ethers.ZeroHash)
-                  .to.emit(this.token, 'ConfidentialTransfer')
-                  .withArgs(this.recipient, this.holder, anyValue, ethers.ZeroHash);
+                const txPromise = callTransfer(
+                  this.token,
+                  this.holder,
+                  this.recipientContract,
+                  eamount,
+                  this[operator],
+                  ethers.AbiCoder.defaultAbiCoder().encode(['uint8'], [1]),
+                );
+                await expect(txPromise).to.changeConfidentialBalances(
+                  this.token,
+                  [this.holder, this.recipientContract],
+                  [-amount, amount],
+                );
+
+                // Verify event contents
+                await expect(txPromise).to.emit(this.recipientContract, 'ConfidentialTransferCallback').withArgs(true);
+                const transferEvents = await callAndGetResults(txPromise, 'ConfidentialTransfer');
+                expect(transferEvents).to.have.lengthOf(1);
+                const [transferEvent] = transferEvents;
+
+                expect(transferEvent.from).to.equal(this.holder);
+                expect(transferEvent.to).to.equal(this.recipientContract);
+                expect(transferEvent.memo).to.equal(memo ?? ethers.ZeroHash);
+                await expect(fhevm.debugger.decryptEuint(FhevmType.euint64, transferEvent.amount)).to.eventually.equal(
+                  amount,
+                );
+                await expect(this.acl.persistAllowed(transferEvent.amount, this.token)).to.eventually.be.true;
+                await expect(this.acl.persistAllowed(transferEvent.amount, this.holder)).to.eventually.be.true;
+                await expect(this.acl.persistAllowed(transferEvent.amount, this.recipientContract)).to.eventually.be
+                  .true;
               });
 
-              for (const callbackSuccess of [false, true]) {
-                it(`with callback running ${callbackSuccess ? 'successfully' : 'unsuccessfully'}`, async function () {
-                  const amount = 100n;
-                  const eamount = await encryptedAmount(this.token, this[operator] ?? this.holder, amount);
+              it('with callback rejecting the transfer', async function () {
+                const eamount = await encryptedAmount(this.token, this[operator] ?? this.holder, 100n);
 
-                  const txPromise = callTransfer(
+                await expect(
+                  callTransfer(
                     this.token,
                     this.holder,
                     this.recipientContract,
                     eamount,
                     this[operator],
-                    ethers.AbiCoder.defaultAbiCoder().encode(['bool'], [callbackSuccess]),
-                  );
-                  await expect(txPromise).to.changeConfidentialBalances(
-                    this.token,
-                    [this.holder, this.recipientContract],
-                    callbackSuccess ? [-amount, amount] : [0n, 0n],
-                  );
-
-                  // Verify event contents
-                  await expect(txPromise)
-                    .to.emit(this.recipientContract, 'ConfidentialTransferCallback')
-                    .withArgs(callbackSuccess);
-                  const [outboundTransferEvent, inboundTransferEvent] = await callAndGetResults(
-                    txPromise,
-                    'ConfidentialTransfer',
-                  );
-
-                  expect(outboundTransferEvent.from).to.equal(this.holder);
-                  expect(outboundTransferEvent.to).to.equal(this.recipientContract);
-                  await expect(
-                    fhevm.debugger.decryptEuint(FhevmType.euint64, outboundTransferEvent.amount),
-                  ).to.eventually.equal(amount);
-                  await expect(this.acl.persistAllowed(outboundTransferEvent.amount, this.token)).to.eventually.be.true;
-                  await expect(this.acl.persistAllowed(outboundTransferEvent.amount, this.holder)).to.eventually.be
-                    .true;
-
-                  expect(inboundTransferEvent.from).to.equal(this.recipientContract);
-                  expect(inboundTransferEvent.to).to.equal(this.holder);
-                  await expect(
-                    fhevm.debugger.decryptEuint(FhevmType.euint64, inboundTransferEvent.amount),
-                  ).to.eventually.equal(callbackSuccess ? 0n : amount);
-                  await expect(this.acl.persistAllowed(inboundTransferEvent.amount, this.token)).to.eventually.be.true;
-                  await expect(this.acl.persistAllowed(inboundTransferEvent.amount, this.holder)).to.eventually.be.true;
-                });
-              }
-
-              it('with callback returning encrypted value without recipient ACL', async function () {
-                const eamount = await encryptedAmount(this.token, this[operator] ?? this.holder, 100n);
-
-                const eboolOwner = await ethers.deployContract('ERC7984UnauthorizedReceiverMock', [this.token.target]);
-                await eboolOwner.createReturnValue(true);
-                const unauthorizedRetval = await eboolOwner.getReturnValue();
-
-                const maliciousReceiver = await ethers.deployContract('ERC7984UnauthorizedReceiverMock', [
-                  this.token.target,
-                ]);
-                await maliciousReceiver.setReturnValue(unauthorizedRetval);
-
-                await expect(callTransfer(this.token, this.holder, maliciousReceiver, eamount, this[operator]))
-                  .to.be.revertedWithCustomError(this.token, 'ERC7984UtilsUnauthorizedUseOfEncryptedAmount')
-                  .withArgs(unauthorizedRetval, maliciousReceiver.target);
+                    ethers.AbiCoder.defaultAbiCoder().encode(['uint8'], [0]),
+                  ),
+                )
+                  .to.be.revertedWithCustomError(this.token, 'ERC7984InvalidReceiver')
+                  .withArgs(this.recipientContract);
               });
 
-              it('with callback returning an uninitialized value', async function () {
+              it('to a contract that does not implement the callback', async function () {
                 const eamount = await encryptedAmount(this.token, this[operator] ?? this.holder, 100n);
 
-                const receiver = await ethers.deployContract('ERC7984UnauthorizedReceiverMock', [this.token.target]);
-
-                await expect(
-                  callTransfer(this.token, this.holder, receiver, eamount, this[operator]),
-                ).to.changeConfidentialBalances(this.token, [this.holder, receiver], [0n, 0n]);
+                await expect(callTransfer(this.token, this.holder, this.acl, eamount, this[operator]))
+                  .to.be.revertedWithCustomError(this.token, 'ERC7984InvalidReceiver')
+                  .withArgs(this.acl);
               });
 
               it('with callback reverting without a reason', async function () {

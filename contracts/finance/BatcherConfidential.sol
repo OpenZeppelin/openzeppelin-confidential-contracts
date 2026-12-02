@@ -273,6 +273,9 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
      *
      * Deposit {fromToken} into the current batch.
      *
+     * If the deposit cannot be joined (i.e. the batch's total deposits would overflow), the received amount is sent
+     * back to `from`.
+     *
      * NOTE: See {_claim} to understand how the {toToken} amount is calculated. Claim amounts are rounded down. Small
      * deposits may be rounded down to 0 if the exchange rate is less than 1:1.
      */
@@ -281,11 +284,15 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         address from,
         euint64 amount,
         bytes calldata
-    ) external returns (ebool) {
+    ) external returns (bytes4) {
         require(msg.sender == address(fromToken()), Unauthorized());
-        (ebool success, ) = _join(from, amount);
-        FHE.allowTransient(success, msg.sender);
-        return success;
+        (, euint64 joinedAmount) = _join(from, amount);
+
+        euint64 refund = FHE.sub(amount, joinedAmount);
+        FHE.allowTransient(refund, msg.sender);
+        fromToken().confidentialTransfer(from, refund.toExternal(), hex"");
+
+        return IERC7984Receiver.onConfidentialTransferReceived.selector;
     }
 
     /// @dev Batcher from token. Users deposit this token in exchange for {toToken}.
