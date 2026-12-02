@@ -242,7 +242,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Mints `amount` to `to`. `operator` is the account that initiated the mint (e.g. `msg.sender`, or the signer
-     * of an authorization) and is forwarded to {_update-address-address-address-euint64-bytes32-bool}.
+     * of an authorization) and is forwarded to {_update}.
      */
     function _mint(address operator, address to, euint64 amount, bytes32 memo) internal returns (euint64 transferred) {
         require(to != address(0), ERC7984InvalidReceiver(address(0)));
@@ -251,7 +251,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Burns `amount` from `from`. `operator` is the account that initiated the burn and is forwarded to
-     * {_update-address-address-address-euint64-bytes32-bool}.
+     * {_update}.
      */
     function _burn(
         address operator,
@@ -265,7 +265,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Transfers `amount` from `from` to `to`. `operator` is the account that initiated the transfer and is
-     * forwarded to {_update-address-address-address-euint64-bytes32-bool}.
+     * forwarded to {_update}.
      *
      * NOTE: This function does not check that `operator` is authorized to move funds of `from`. Callers are
      * responsible for that check (see {confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32}).
@@ -285,24 +285,12 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /**
      * @dev Transfers the given amount of tokens from `from` to `to` and calls the `onConfidentialTransferReceived`
      * function on the recipient. `operator` is the account that initiated the transfer: it is forwarded to
-     * {_update-address-address-address-euint64-bytes32-bool} and passed as `operator` to the recipient callback.
+     * {_update} and passed as `operator` to the recipient callback.
      *
-     * The token contract initiates a second transfer refunding the tokens from the recipient to the sender--the
-     * amount is 0 if the callback succeeds, otherwise the amount is the amount that was transferred. The refund
-     * uses the recipient `to` as its `operator`: the recipient's callback decides the refund and the tokens leave
-     * its balance.
+     * If the recipient is a contract, it must implement {IERC7984Receiver-onConfidentialTransferReceived} and return
+     * the acceptance magic value. Otherwise, the transfer reverts. See {ERC7984Utils-checkOnTransferReceived}.
      *
-     * The returned `transferred` amount is a fresh ciphertext computed as `sent - refund`
-     * and `msg.sender` only receives a transient FHE allowance for it. This value is generally
-     * intended to be processed only in the same transaction. Event observers see `sent` and `refund` individually.
-     *
-     * WARNING: The refund triggered when {IERC7984Receiver-onConfidentialTransferReceived} returns an encrypted
-     * false is best-effort only. A receiver that transfers, burns, or otherwise reduces its balance during
-     * the hook can still return false, in which case the refund transfers zero tokens. The sender's tokens
-     * end up with the recipient rather than being refunded.
-     *
-     * Refunds set `bypassRestrictions` to true so extensions can identify and skip additional transfer restrictions.
-     * Extensions that ignore the `bypassRestrictions` flag may still cause a refund to fail.
+     * `msg.sender` receives a transient FHE allowance for the returned `transferred` amount.
      */
     function _transferAndCall(
         address operator,
@@ -312,40 +300,13 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes calldata data,
         bytes32 memo
     ) internal returns (euint64 transferred) {
-        // Try to transfer amount + replace input with actually transferred amount.
-        euint64 sent = _transfer(operator, from, to, amount, memo);
-
-        // Perform callback
-        ebool success = ERC7984Utils.checkOnTransferReceived(operator, from, to, sent, data);
-
-        // Try to refund if callback fails
-        euint64 refund = _update(to, to, from, FHE.select(success, FHE.asEuint64(0), sent), bytes32(0), true); // set bypassRestrictions to true for refunds
-        transferred = FHE.sub(sent, refund);
+        transferred = _transfer(operator, from, to, amount, memo);
+        ERC7984Utils.checkOnTransferReceived(operator, from, to, transferred, data);
         FHE.allowTransient(transferred, msg.sender);
     }
 
     /**
      * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
-     *
-     * This variant sets the `bypassRestrictions` flag to false, which is the default behavior for most transfers.
-     * This function is not virtual. Override the generic {_update-address-address-address-euint64-bytes32-bool} function to customize transfer behavior.
-     *
-     * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
-     */
-    function _update(
-        address operator,
-        address from,
-        address to,
-        euint64 amount,
-        bytes32 memo
-    ) internal returns (euint64 transferred) {
-        return _update(operator, from, to, amount, memo, false);
-    }
-
-    /**
-     * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
-     * If `bypassRestrictions` is true, extensions should treat the update as a permissioned flow such as a refund or
-     * wrap and not apply any additional restrictions.
      *
      * `operator` is the account that initiated the update: the holder itself, an approved operator, the signer of an
      * authorization, or the account that triggered a mint, burn, wrap or unwrap. It is not authenticated here and is
@@ -358,8 +319,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool /* bypassRestrictions */
+        bytes32 memo
     ) internal virtual returns (euint64 transferred) {
         ebool success;
         euint64 ptr;
