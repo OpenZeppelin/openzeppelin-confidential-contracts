@@ -43,6 +43,8 @@ The token standard exposes transfer functions with and without callbacks. It is 
 
 Smart contracts that are the target of a callback must implement xref:api:interfaces.adoc#IERC7984Receiver[`++IERC7984Receiver++`]. After balances are updated for a transfer, the callback is triggered by calling the xref:api:interfaces.adoc#IERC7984Receiver-onConfidentialTransferReceived-address-address-euint64-bytes-[`++onConfidentialTransferReceived++`] function. To accept the transfer, the function must return its own selector (`IERC7984Receiver.onConfidentialTransferReceived.selector`). If the callback reverts or returns any other value, the whole transfer reverts.
 
+Accepting or rejecting the transfer is a public decision. A receiver that needs to reject (part of) a transfer based on confidential data should accept it, and send the amount to reject back to the sender by calling `confidentialTransfer` on the token (`msg.sender` in the callback) with an amount chosen confidentially (for example using `FHE.select`). This refund is a regular transfer: it is subject to the token's compliance checks (such as restrictions, freezing or hooks), so the receiver should process or store the amount that was actually transferred back. Callers of `confidentialTransferAndCall` that need to know whether they were refunded should compare their balance before and after the call.
+
 [[erc165]]
 === Interface detection
 
