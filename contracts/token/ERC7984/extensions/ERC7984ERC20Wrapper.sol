@@ -101,13 +101,6 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         return wrappedAmount;
     }
 
-    /// @dev Unwrap without passing an input proof. See {unwrap-address-address-bytes32-bytes} for more details.
-    function unwrap(address from, address to, euint64 amount) public virtual returns (bytes32) {
-        require(FHE.isAllowed(amount, msg.sender), ERC7984UnauthorizedUseOfEncryptedAmount(amount, msg.sender));
-        require(msg.sender == from || isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        return _unwrap(msg.sender, from, to, amount, bytes12(0));
-    }
-
     /**
      * @dev See {IERC7984ERC20Wrapper-unwrap}. `amount * rate()` underlying tokens are sent to `to`.
      *
