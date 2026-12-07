@@ -18,8 +18,9 @@ contract ERC7984ContractURIMock is ERC7984ContractURI, ERC7984Mock {
         address from,
         address to,
         euint64 amount,
-        bytes32 memo
+        bytes32 memo,
+        bool bypassRestrictions
     ) internal virtual override(ERC7984Mock, ERC7984) returns (euint64) {
-        return super._update(operator, from, to, amount, memo);
+        return super._update(operator, from, to, amount, memo, bypassRestrictions);
     }
 }

@@ -56,10 +56,20 @@ contract ERC7984Mock is ERC7984, ZamaEthereumConfig {
         address from,
         address to,
         euint64 amount,
-        bytes32 memo
+        bytes32 memo,
+        bool bypassRestrictions
     ) internal virtual override returns (euint64 transferred) {
-        transferred = super._update(operator, from, to, amount, memo);
+        transferred = super._update(operator, from, to, amount, memo, bypassRestrictions);
         FHE.allow(confidentialTotalSupply(), _OWNER);
+    }
+
+    function $_update(
+        address from,
+        address to,
+        uint64 amount,
+        bool bypassRestrictions
+    ) public returns (euint64 transferred) {
+        return _update(msg.sender, from, to, FHE.asEuint64(amount), bytes32(0), bypassRestrictions);
     }
 
     function $_mint(
@@ -109,8 +119,17 @@ contract ERC7984Mock is ERC7984, ZamaEthereumConfig {
         address from,
         address to,
         externalEuint64 encryptedAmount,
-        bytes calldata inputProof
+        bytes calldata inputProof,
+        bool bypassRestrictions
     ) public virtual returns (euint64 transferred) {
-        return _update(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), bytes32(0));
+        return
+            _update(
+                msg.sender,
+                from,
+                to,
+                FHE.fromExternal(encryptedAmount, inputProof),
+                bytes32(0),
+                bypassRestrictions
+            );
     }
 }
