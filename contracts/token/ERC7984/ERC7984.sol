@@ -242,7 +242,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Mints `amount` to `to`. `operator` is the account that initiated the mint (e.g. `msg.sender`, or the signer
-     * of an authorization) and is forwarded to {_update-address-address-address-euint64-bytes32-bool}.
+     * of an authorization) and is forwarded to {_update}.
      */
     function _mint(address operator, address to, euint64 amount, bytes32 memo) internal returns (euint64 transferred) {
         require(to != address(0), ERC7984InvalidReceiver(address(0)));
@@ -251,7 +251,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Burns `amount` from `from`. `operator` is the account that initiated the burn and is forwarded to
-     * {_update-address-address-address-euint64-bytes32-bool}.
+     * {_update}.
      */
     function _burn(
         address operator,
@@ -265,7 +265,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Transfers `amount` from `from` to `to`. `operator` is the account that initiated the transfer and is
-     * forwarded to {_update-address-address-address-euint64-bytes32-bool}.
+     * forwarded to {_update}.
      *
      * NOTE: This function does not check that `operator` is authorized to move funds of `from`. Callers are
      * responsible for that check (see {confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32}).
@@ -285,7 +285,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /**
      * @dev Transfers the given amount of tokens from `from` to `to` and calls the `onConfidentialTransferReceived`
      * function on the recipient. `operator` is the account that initiated the transfer: it is forwarded to
-     * {_update-address-address-address-euint64-bytes32-bool} and passed as `operator` to the recipient callback.
+     * {_update} and passed as `operator` to the recipient callback.
      *
      * If the recipient is a contract, it must implement {IERC7984Receiver-onConfidentialTransferReceived} and return
      * the acceptance magic value. Otherwise, the transfer reverts. See {ERC7984Utils-checkOnTransferReceived}.
@@ -308,26 +308,6 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /**
      * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
      *
-     * This variant sets the `bypassRestrictions` flag to false, which is the default behavior for most transfers.
-     * This function is not virtual. Override the generic {_update-address-address-address-euint64-bytes32-bool} function to customize transfer behavior.
-     *
-     * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
-     */
-    function _update(
-        address operator,
-        address from,
-        address to,
-        euint64 amount,
-        bytes32 memo
-    ) internal returns (euint64 transferred) {
-        return _update(operator, from, to, amount, memo, false);
-    }
-
-    /**
-     * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
-     * If `bypassRestrictions` is true, extensions should treat the update as a permissioned flow such as a wrap and
-     * not apply any additional restrictions.
-     *
      * `operator` is the account that initiated the update: the holder itself, an approved operator, the signer of an
      * authorization, or the account that triggered a mint, burn, wrap or unwrap. It is not authenticated here and is
      * informational for extensions (e.g. screening or hooks). The base implementation ignores it.
@@ -339,8 +319,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool /* bypassRestrictions */
+        bytes32 memo
     ) internal virtual returns (euint64 transferred) {
         ebool success;
         euint64 ptr;

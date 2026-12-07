@@ -181,15 +181,6 @@ describe('ERC7984Hooked', function () {
         ).to.changeConfidentialBalance(this.token, this.recipient, approve ? 100 : 0);
       });
     }
-
-    it('forced update bypasses pre-transfer hook gating but runs post-transfer hooks', async function () {
-      await this.hookModule.setIsCompliant(false);
-
-      const txPromise = this.token['$_update(address,address,uint64,bool)'](this.holder, this.recipient, 100n, true);
-      await expect(txPromise).to.changeConfidentialBalance(this.token, this.recipient, 100);
-      await expect(txPromise).to.not.emit(this.hookModule, 'PreTransfer');
-      await expect(txPromise).to.emit(this.hookModule, 'PostTransfer');
-    });
   });
 
   describe('isModuleManager', async function () {
