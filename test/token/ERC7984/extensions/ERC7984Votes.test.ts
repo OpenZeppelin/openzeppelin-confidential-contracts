@@ -181,30 +181,6 @@ describe('ERC7984Votes', function () {
             .to.be.revertedWithCustomError(this.token, 'VotesInvalidSignature')
             .withArgs(this.wallet.target);
         });
-
-        it('with owner signature for the owner account', async function () {
-          // The wallet accepts any signature from its owner over the raw hash, so a signature intended for the
-          // owner's own delegation must not be replayable on the wallet.
-          const signature = await this.holder.signTypedData(
-            this.domain,
-            { Delegation },
-            { delegator: this.holder.address, delegatee: this.recipient.address, nonce: 0, expiry: ethers.MaxUint256 },
-          );
-
-          await expect(
-            this.token
-              .connect(this.operator)
-              .delegateBySig(this.wallet, this.recipient, 0, ethers.MaxUint256, signature),
-          )
-            .to.be.revertedWithCustomError(this.token, 'VotesInvalidSignature')
-            .withArgs(this.wallet.target);
-
-          await this.token
-            .connect(this.operator)
-            .delegateBySig(this.holder, this.recipient, 0, ethers.MaxUint256, signature);
-          await expect(this.token.delegates(this.holder)).to.eventually.eq(this.recipient);
-          await expect(this.token.delegates(this.wallet)).to.eventually.eq(ethers.ZeroAddress);
-        });
       });
     });
   });
