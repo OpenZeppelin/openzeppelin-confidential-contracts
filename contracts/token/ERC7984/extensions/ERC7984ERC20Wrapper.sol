@@ -219,13 +219,12 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override returns (euint64) {
         if (from == address(0)) {
             _checkConfidentialTotalSupply();
         }
-        return super._update(operator, from, to, amount, memo, bypassRestrictions);
+        return super._update(operator, from, to, amount, memo);
     }
 
     /**
@@ -256,20 +255,9 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * @dev Internal logic for handling wrapping of tokens. Sourcing of the underlying token must be handled by the caller.
      * The `amount` parameter is the amount of underlying tokens to wrap. `operator` is the account that initiated the
      * wrap (`msg.sender` for {wrap}, the ERC-1363 `operator` for {onTransferReceived}).
-     *
-     * NOTE: Wrapping tokens mints with `bypassRestrictions` set to true on the confidential token to ensure there is no
-     * silent failure. This will bypass any restrictions on the confidential token implemented in other extensions.
      */
     function _wrap(address operator, address to, uint256 amount) internal virtual returns (euint64) {
-        require(to != address(0), ERC7984InvalidReceiver(to));
-        euint64 wrappedAmountSent = _update(
-            operator,
-            address(0),
-            to,
-            FHE.asEuint64(SafeCast.toUint64(amount / rate())),
-            bytes32(0),
-            true
-        );
+        euint64 wrappedAmountSent = _mint(operator, to, FHE.asEuint64(SafeCast.toUint64(amount / rate())), bytes32(0));
         emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
 
         return wrappedAmountSent;
