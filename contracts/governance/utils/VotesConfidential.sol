@@ -5,8 +5,8 @@ pragma solidity ^0.8.26;
 
 import {FHE, euint64} from "@fhevm/solidity/lib/FHE.sol";
 import {IERC6372} from "@openzeppelin/contracts/interfaces/IERC6372.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {Nonces} from "@openzeppelin/contracts/utils/Nonces.sol";
 import {Time} from "@openzeppelin/contracts/utils/types/Time.sol";
@@ -33,7 +33,7 @@ abstract contract VotesConfidential is Nonces, EIP712, IERC6372, HandleAccessMan
     using CheckpointsConfidential for CheckpointsConfidential.TraceEuint64;
 
     bytes32 private constant DELEGATION_TYPEHASH =
-        keccak256("Delegation(address delegatee,uint256 nonce,uint256 expiry)");
+        keccak256("Delegation(address delegator,address delegatee,uint256 nonce,uint256 expiry)");
 
     mapping(address account => address) private _delegatee;
 
@@ -43,6 +43,9 @@ abstract contract VotesConfidential is Nonces, EIP712, IERC6372, HandleAccessMan
 
     /// @dev The signature used has expired.
     error VotesExpiredSignature(uint256 expiry);
+
+    /// @dev The signature is not valid for the given `delegator`.
+    error VotesInvalidSignature(address delegator);
 
     /// @dev Emitted when a token transfer or delegate change results in changes to a delegate's number of voting units.
     event DelegateVotesChanged(address indexed delegate, euint64 previousVotes, euint64 newVotes);
@@ -125,28 +128,38 @@ abstract contract VotesConfidential is Nonces, EIP712, IERC6372, HandleAccessMan
         _delegate(msg.sender, delegatee);
     }
 
-    /// @dev Delegates votes from an EOA to `delegatee` via an ECDSA signature.
+    /**
+     * @dev Delegates votes from `delegator` to `delegatee` via a signature. The signature is validated
+     * using `SignatureChecker`, supporting both ECDSA signatures from EOAs and ERC-1271 signatures from
+     * smart contract accounts.
+     *
+     * NOTE: If `delegator` has code (including EOAs with an EIP-7702 delegation), the signature is validated
+     * exclusively through ERC-1271. Unlike ECDSA signatures, contract signatures are revocable, and the outcome
+     * of the validation can change through time.
+     */
     function delegateBySig(
+        address delegator,
         address delegatee,
         uint256 nonce,
         uint256 expiry,
-        uint8 v,
-        bytes32 r,
-        bytes32 s
+        bytes calldata signature
     ) public virtual {
         if (block.timestamp > expiry) {
             revert VotesExpiredSignature(expiry);
         }
 
-        address signer = ECDSA.recover(
-            _hashTypedDataV4(keccak256(abi.encode(DELEGATION_TYPEHASH, delegatee, nonce, expiry))),
-            v,
-            r,
-            s
-        );
+        if (
+            !SignatureChecker.isValidSignatureNowCalldata(
+                delegator,
+                _hashTypedDataV4(keccak256(abi.encode(DELEGATION_TYPEHASH, delegator, delegatee, nonce, expiry))),
+                signature
+            )
+        ) {
+            revert VotesInvalidSignature(delegator);
+        }
 
-        _useCheckedNonce(signer, nonce);
-        _delegate(signer, delegatee);
+        _useCheckedNonce(delegator, nonce);
+        _delegate(delegator, delegatee);
     }
 
     /**
