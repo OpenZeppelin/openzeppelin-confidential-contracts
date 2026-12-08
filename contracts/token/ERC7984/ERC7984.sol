@@ -208,7 +208,9 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes calldata data,
         bytes32 memo
     ) public virtual returns (euint64) {
-        return _transferAndCall(msg.sender, msg.sender, to, FHE.fromExternal(encryptedAmount, inputProof), data, memo);
+        euint64 transferred = confidentialTransfer(to, encryptedAmount, inputProof, memo);
+        ERC7984Utils.checkOnTransferReceived(msg.sender, msg.sender, to, transferred, data);
+        return transferred;
     }
 
     /// @inheritdoc IERC7984
@@ -231,15 +233,8 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes calldata data,
         bytes32 memo
     ) public virtual returns (euint64) {
-        (bool limited, euint64 consumed) = _preConsumeOperatorAllowance(
-            from,
-            msg.sender,
-            FHE.fromExternal(encryptedAmount, inputProof)
-        );
-        euint64 transferred = _transfer(msg.sender, from, to, consumed, memo);
-        _postConsumeOperatorAllowance(from, msg.sender, limited, consumed, transferred);
+        euint64 transferred = confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo);
         ERC7984Utils.checkOnTransferReceived(msg.sender, from, to, transferred, data);
-        FHE.allowTransient(transferred, msg.sender);
         return transferred;
     }
 
@@ -405,28 +400,6 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         require(from != address(0), ERC7984InvalidSender(address(0)));
         require(to != address(0), ERC7984InvalidReceiver(address(0)));
         return _update(operator, from, to, amount, memo);
-    }
-
-    /**
-     * @dev Transfers the given amount of tokens from `from` to `to` and calls the `onConfidentialTransferReceived`
-     * function on the recipient. `operator` is the account that initiated the transfer: it is forwarded to
-     * {_update} and passed as `operator` to the recipient callback.
-     *
-     * If the recipient is a contract, it must implement {IERC7984Receiver-onConfidentialTransferReceived} and return
-     * the acceptance magic value. Otherwise, the transfer reverts. See {ERC7984Utils-checkOnTransferReceived}.
-     *
-     * `msg.sender` receives a transient FHE allowance for the returned `transferred` amount.
-     */
-    function _transferAndCall(
-        address operator,
-        address from,
-        address to,
-        euint64 amount,
-        bytes calldata data,
-        bytes32 memo
-    ) internal returns (euint64 transferred) {
-        transferred = _transfer(operator, from, to, amount, memo);
-        ERC7984Utils.checkOnTransferReceived(operator, from, to, transferred, data);
     }
 
     /**
