@@ -290,6 +290,8 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
 
         euint64 refund = FHE.sub(amount, joinedAmount);
         FHE.allowTransient(refund, msg.sender);
+
+        // TODO: Process this transfer amount!
         fromToken().confidentialTransfer(from, refund.toExternal(), hex"");
 
         return IERC7984Receiver.onConfidentialTransferReceived.selector;
