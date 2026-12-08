@@ -13,9 +13,9 @@ contract ERC7984ReentrantOperatorMock is IERC7984Receiver, ZamaEthereumConfig {
     bool private _reentered;
 
     /// @dev Limit seen from within the callback, and whether the operator and the holder could access it then.
-    euint64 public inFlightLimit;
-    bool public operatorCouldAccessInFlightLimit;
-    bool public holderCouldAccessInFlightLimit;
+    euint64 public callbackLimit;
+    bool public operatorCouldAccessCallbackLimit;
+    bool public holderCouldAccessCallbackLimit;
 
     function spend(
         IERC7984 token,
@@ -33,9 +33,9 @@ contract ERC7984ReentrantOperatorMock is IERC7984Receiver, ZamaEthereumConfig {
         if (!_reentered) {
             _reentered = true;
 
-            (, inFlightLimit) = IERC7984(msg.sender).isOperator(from, address(this));
-            operatorCouldAccessInFlightLimit = FHE.isAllowed(inFlightLimit, address(this));
-            holderCouldAccessInFlightLimit = FHE.isAllowed(inFlightLimit, from);
+            (, callbackLimit) = IERC7984(msg.sender).isOperator(from, address(this));
+            operatorCouldAccessCallbackLimit = FHE.isAllowed(callbackLimit, address(this));
+            holderCouldAccessCallbackLimit = FHE.isAllowed(callbackLimit, from);
 
             IERC7984(msg.sender).confidentialTransferFrom(from, address(this), _reentrantAmount, _inputProof);
         }

@@ -314,7 +314,7 @@ export function shouldBehaveLikeERC7984(name: string, symbol: string, decimals: 
           });
         }
 
-        it('the in-flight limit is only transiently accessible to the holder and the operator', async function () {
+        it('the callback sees the settled limit, persistently accessible to the holder and the operator', async function () {
           await setOperator(this.token, this.holder, this.reentrant.target, until, 500);
 
           const input = await fhevm
@@ -324,19 +324,14 @@ export function shouldBehaveLikeERC7984(name: string, symbol: string, decimals: 
             .encrypt();
           await this.reentrant.spend(this.token, this.holder, input.handles[0], input.handles[1], input.inputProof);
 
-          // During the callback, both could access the limit left by the outer spend.
-          await expect(this.reentrant.operatorCouldAccessInFlightLimit()).to.eventually.be.true;
-          await expect(this.reentrant.holderCouldAccessInFlightLimit()).to.eventually.be.true;
+          await expect(this.reentrant.operatorCouldAccessCallbackLimit()).to.eventually.be.true;
+          await expect(this.reentrant.holderCouldAccessCallbackLimit()).to.eventually.be.true;
 
-          // After the transaction, that limit was replaced and nobody holds a persistent permission on it.
-          const acl = await getAcl();
-          const inFlightLimit = await this.reentrant.inFlightLimit();
-          const [, finalLimit] = await this.token.isOperator(this.holder, this.reentrant);
-          expect(finalLimit).to.not.equal(inFlightLimit);
-          await expect(acl.isAllowed(inFlightLimit, this.holder)).to.eventually.be.false;
-          await expect(acl.isAllowed(inFlightLimit, this.reentrant)).to.eventually.be.false;
-          await expect(acl.isAllowed(finalLimit, this.holder)).to.eventually.be.true;
-          await expect(acl.isAllowed(finalLimit, this.reentrant)).to.eventually.be.true;
+          // The limit seen from the callback was already final for the outer spend, with persistent permissions.
+          const callbackLimit = await this.reentrant.callbackLimit();
+          await expect(this.acl.persistAllowed(callbackLimit, this.holder)).to.eventually.be.true;
+          await expect(this.acl.persistAllowed(callbackLimit, this.reentrant)).to.eventually.be.true;
+          await expect(decrypt.call(this, callbackLimit, this.holder)).to.eventually.equal(300);
         });
       });
 

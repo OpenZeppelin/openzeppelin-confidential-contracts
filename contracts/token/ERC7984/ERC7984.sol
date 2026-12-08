@@ -236,8 +236,10 @@ abstract contract ERC7984 is IERC7984, ERC165 {
             msg.sender,
             FHE.fromExternal(encryptedAmount, inputProof)
         );
-        euint64 transferred = _transferAndCall(msg.sender, from, to, consumed, data, memo);
+        euint64 transferred = _transfer(msg.sender, from, to, consumed, memo);
         _postConsumeOperatorAllowance(from, msg.sender, limited, consumed, transferred);
+        ERC7984Utils.checkOnTransferReceived(msg.sender, from, to, transferred, data);
+        FHE.allowTransient(transferred, msg.sender);
         return transferred;
     }
 
@@ -309,13 +311,12 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * {isOperator}, and the amount `consumed` the operator may move: `amount` if it fits in the remaining allowance (or
      * the operator is unlimited), otherwise zero.
      *
-     * The allowance is reduced in storage before any external call (receiver callback, transfer hook), so that a
-     * reentrant spend sees what is left and cannot use the same allowance twice. Reentrant spends remain possible.
+     * The allowance is reduced in storage before the tokens move, so that a spend reentering from an external call
+     * made during the move (e.g. an {ERC7984Hooked} module) sees what is left and cannot use the same allowance twice.
      *
-     * IMPORTANT: The reduced allowance is only allowed transiently (to the contract, `holder` and `operator`), so that
-     * they can use it during reentrant calls. This function must therefore always be followed by
-     * {_postConsumeOperatorAllowance} in the same call, with the returned values and the amount actually moved. That
-     * second step stores the final allowance and grants persistent access to it.
+     * IMPORTANT: The reduced allowance is not granted to anyone. This function must therefore always be followed by
+     * {_postConsumeOperatorAllowance} in the same call, with the returned values and the amount actually moved, and
+     * before any receiver callback. That second step stores the final allowance and grants persistent access to it.
      */
     function _preConsumeOperatorAllowance(
         address holder,
@@ -331,19 +332,19 @@ abstract contract ERC7984 is IERC7984, ERC165 {
             consumed = FHE.select(FHE.le(amount, limit), amount, FHE.asEuint64(0));
             euint64 newLimit = FHE.sub(limit, consumed);
             _operators[holder][operator].limit = newLimit;
-            FHE.allowTransient(newLimit, holder);
-            FHE.allowTransient(newLimit, operator);
             return (true, consumed);
         }
     }
 
     /**
-     * @dev Second half of an operator spend, to run after the tokens move. `limited` and `consumed` are the values
+     * @dev Second half of an operator spend, to run after the tokens move and before any receiver callback, so that a
+     * reentrant spend from the callback sees the final allowance. `limited` and `consumed` are the values
      * returned by {_preConsumeOperatorAllowance}, and `transferred` the amount actually moved. Gives back to the
      * allowance of `operator` the part that was not moved, i.e. `consumed - transferred`. This happens when the holder
      * balance is too low or when an extension blocks the transfer.
      *
-     * The allowance is read again from storage, so that the leftovers of any reentrant spend are preserved. This is the
+     * The allowance is read again from storage, so that the leftovers of a spend that reentered during the move are
+     * preserved. This is the
      * only place the allowance gets its ACL permissions. Does nothing when `limited` is false, so that unlimited
      * operators (as reported by {isOperator}, including any override of it) don't pay for it.
      */
