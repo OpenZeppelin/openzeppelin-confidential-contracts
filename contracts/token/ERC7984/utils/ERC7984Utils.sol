@@ -29,10 +29,10 @@ library ERC7984Utils {
             try IERC7984Receiver(to).onConfidentialTransferReceived(operator, from, amount, data) returns (
                 bytes4 retval
             ) {
-                if (retval != IERC7984Receiver.onConfidentialTransferReceived.selector) {
-                    // Token rejected
-                    revert ERC7984.ERC7984InvalidReceiver(to);
-                }
+                require(
+                    retval == IERC7984Receiver.onConfidentialTransferReceived.selector,
+                    ERC7984.ERC7984InvalidReceiver(to)
+                );
             } catch (bytes memory reason) {
                 if (reason.length == 0) {
                     // non-IERC7984Receiver implementer
