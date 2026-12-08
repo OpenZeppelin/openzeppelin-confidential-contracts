@@ -3,6 +3,7 @@
 pragma solidity ^0.8.26;
 
 import {euint64} from "@fhevm/solidity/lib/FHE.sol";
+import {LowLevelCall} from "@openzeppelin/contracts/utils/LowLevelCall.sol";
 
 import {IERC7984Receiver} from "../../../interfaces/IERC7984Receiver.sol";
 import {ERC7984} from "../ERC7984.sol";
@@ -38,9 +39,7 @@ library ERC7984Utils {
                     // non-IERC7984Receiver implementer
                     revert ERC7984.ERC7984InvalidReceiver(to);
                 } else {
-                    assembly ("memory-safe") {
-                        revert(add(reason, 0x20), mload(reason))
-                    }
+                    LowLevelCall.bubbleRevert();
                 }
             }
         }
