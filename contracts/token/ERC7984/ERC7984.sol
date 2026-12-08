@@ -180,13 +180,14 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes calldata inputProof,
         bytes32 memo
     ) public virtual returns (euint64) {
-        (bool limited, euint64 consumed) = _preConsumeOperatorAllowance(
-            from,
+        require(to != address(0), ERC7984InvalidReceiver(address(0)));
+        euint64 transferred = _spendAsOperator(
             msg.sender,
-            FHE.fromExternal(encryptedAmount, inputProof)
+            from,
+            to,
+            FHE.fromExternal(encryptedAmount, inputProof),
+            memo
         );
-        euint64 transferred = _transfer(msg.sender, from, to, consumed, memo);
-        _postConsumeOperatorAllowance(from, msg.sender, limited, consumed, transferred);
         return transferred;
     }
 
@@ -301,61 +302,44 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     }
 
     /**
-     * @dev First half of an operator spend, to run before the tokens move. Checks that `operator` may spend on behalf
-     * of `holder` and takes `amount` out of its allowance. Returns whether the operator is `limited`, as reported by
-     * {isOperator}, and the amount `consumed` the operator may move: `amount` if it fits in the remaining allowance (or
-     * the operator is unlimited), otherwise zero.
+     * @dev Moves up to `amount` from `from` to `to` on behalf of `from`, or burns it if `to` is the zero address.
+     * `operator` is the account that initiated the move: it must be an operator of `from` (see {isOperator}) and is
+     * forwarded to {_update}. Returns the amount actually moved.
      *
-     * The allowance is reduced in storage before the tokens move, so that a spend reentering from an external call
-     * made during the move (e.g. an {ERC7984Hooked} module) sees what is left and cannot use the same allowance twice.
+     * If the operator is limited, `amount` is only moved if it fits in the remaining allowance (otherwise nothing is
+     * moved), and the allowance is reduced by the amount actually moved. It is reduced in storage before the tokens
+     * move, so that a spend reentering from an external call made during the move (e.g. an {ERC7984Hooked} module)
+     * sees what is left and cannot use the same allowance twice. The part that was not moved (holder balance too low,
+     * or amount reduced by an extension) is then given back, and the final allowance is granted to `from` and
+     * `operator`. Unlimited operators (as reported by {isOperator}, including any override of it) skip all of this.
      *
-     * IMPORTANT: The reduced allowance is not granted to anyone. This function must therefore always be followed by
-     * {_postConsumeOperatorAllowance} in the same call, with the returned values and the amount actually moved, and
-     * before any receiver callback. That second step stores the final allowance and grants persistent access to it.
+     * NOTE: The allowance is final when this function returns, so any receiver callback must run after it.
      */
-    function _preConsumeOperatorAllowance(
-        address holder,
+    function _spendAsOperator(
         address operator,
-        euint64 amount
-    ) internal virtual returns (bool limited, euint64 consumed) {
-        (bool success, euint64 limit) = isOperator(holder, operator);
-        require(success, ERC7984UnauthorizedSpender(holder, operator));
+        address from,
+        address to,
+        euint64 amount,
+        bytes32 memo
+    ) internal virtual returns (euint64 transferred) {
+        require(from != address(0), ERC7984InvalidSender(address(0)));
+        (bool success, euint64 limit) = isOperator(from, operator);
+        require(success, ERC7984UnauthorizedSpender(from, operator));
 
         if (euint64.unwrap(limit) == UNLIMITED_OPERATOR) {
-            return (false, amount);
+            transferred = _update(operator, from, to, amount, memo);
         } else {
-            consumed = FHE.select(FHE.le(amount, limit), amount, FHE.asEuint64(0));
-            euint64 newLimit = FHE.sub(limit, consumed);
-            _operators[holder][operator].limit = newLimit;
-            return (true, consumed);
-        }
-    }
+            OperatorDetails storage details = _operators[from][operator];
+            euint64 consumed = FHE.select(FHE.le(amount, limit), amount, FHE.asEuint64(0));
+            details.limit = FHE.sub(limit, consumed);
 
-    /**
-     * @dev Second half of an operator spend, to run after the tokens move and before any receiver callback, so that a
-     * reentrant spend from the callback sees the final allowance. `limited` and `consumed` are the values
-     * returned by {_preConsumeOperatorAllowance}, and `transferred` the amount actually moved. Gives back to the
-     * allowance of `operator` the part that was not moved, i.e. `consumed - transferred`. This happens when the holder
-     * balance is too low or when an extension blocks the transfer.
-     *
-     * The allowance is read again from storage, so that the leftovers of a spend that reentered during the move are
-     * preserved. This is the
-     * only place the allowance gets its ACL permissions. Does nothing when `limited` is false, so that unlimited
-     * operators (as reported by {isOperator}, including any override of it) don't pay for it.
-     */
-    function _postConsumeOperatorAllowance(
-        address holder,
-        address operator,
-        bool limited,
-        euint64 consumed,
-        euint64 transferred
-    ) internal virtual {
-        if (limited) {
-            OperatorDetails storage details = _operators[holder][operator];
+            transferred = _update(operator, from, to, consumed, memo);
+
+            // Read the allowance again, so that the leftovers of a spend that reentered during the move are preserved.
             euint64 newLimit = FHE.add(details.limit, FHE.sub(consumed, transferred));
             details.limit = newLimit;
             FHE.allowThis(newLimit);
-            FHE.allow(newLimit, holder);
+            FHE.allow(newLimit, from);
             FHE.allow(newLimit, operator);
         }
     }

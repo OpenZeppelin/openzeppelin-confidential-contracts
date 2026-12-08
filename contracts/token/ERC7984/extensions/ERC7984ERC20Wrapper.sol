@@ -275,10 +275,8 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     ) internal virtual returns (bytes32) {
         require(to != address(0), ERC7984InvalidReceiver(to));
 
-        // try to burn, see how much we actually got, and give back the allowance that was not used
-        (bool limited, euint64 consumed) = _preConsumeOperatorAllowance(from, operator, amount);
-        euint64 unwrapAmount_ = _burn(operator, from, consumed, bytes32(0));
-        _postConsumeOperatorAllowance(from, operator, limited, consumed, unwrapAmount_);
+        // try to burn on behalf of `from`, see how much we actually got
+        euint64 unwrapAmount_ = _spendAsOperator(operator, from, address(0), amount, bytes32(0));
         FHE.makePubliclyDecryptable(unwrapAmount_);
 
         assert(unwrapRequester(euint64.unwrap(unwrapAmount_)) == address(0));
