@@ -30,7 +30,6 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     euint64 private _totalSupply;
     string private _name;
     string private _symbol;
-    string private _contractURI;
 
     /// @dev Emitted when an encrypted amount `encryptedAmount` is requested for disclosure by `requester`.
     event AmountDiscloseRequested(euint64 indexed encryptedAmount, address indexed requester);
@@ -44,6 +43,9 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /// @dev The given holder `holder` is not authorized to spend on behalf of `spender`.
     error ERC7984UnauthorizedSpender(address holder, address spender);
 
+    /// @dev The given operator `operator` is invalid.
+    error ERC7984InvalidOperator(address operator);
+
     /**
      * @dev The caller `user` does not have access to the encrypted amount `amount`.
      *
@@ -54,10 +56,9 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /// @dev The given caller `caller` is not authorized for the current operation.
     error ERC7984UnauthorizedCaller(address caller);
 
-    constructor(string memory name_, string memory symbol_, string memory contractURI_) {
+    constructor(string memory name_, string memory symbol_) {
         _name = name_;
         _symbol = symbol_;
-        _contractURI = contractURI_;
     }
 
     /// @inheritdoc ERC165
@@ -78,11 +79,6 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /// @inheritdoc IERC7984
     function decimals() public view virtual returns (uint8) {
         return 6;
-    }
-
-    /// @inheritdoc IERC7984
-    function contractURI() public view virtual returns (string memory) {
-        return _contractURI;
     }
 
     /// @inheritdoc IERC7984
@@ -113,14 +109,18 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         address to,
         externalEuint64 encryptedAmount,
         bytes calldata inputProof
-    ) public virtual returns (euint64) {
-        return _transfer(msg.sender, to, FHE.fromExternal(encryptedAmount, inputProof));
+    ) public returns (euint64) {
+        return confidentialTransfer(to, encryptedAmount, inputProof, bytes32(0));
     }
 
     /// @inheritdoc IERC7984
-    function confidentialTransfer(address to, euint64 amount) public virtual returns (euint64) {
-        require(FHE.isAllowed(amount, msg.sender), ERC7984UnauthorizedUseOfEncryptedAmount(amount, msg.sender));
-        return _transfer(msg.sender, to, amount);
+    function confidentialTransfer(
+        address to,
+        externalEuint64 encryptedAmount,
+        bytes calldata inputProof,
+        bytes32 memo
+    ) public virtual returns (euint64) {
+        return _transfer(msg.sender, msg.sender, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
     }
 
     /// @inheritdoc IERC7984
@@ -129,18 +129,20 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         address to,
         externalEuint64 encryptedAmount,
         bytes calldata inputProof
-    ) public virtual returns (euint64) {
-        require(isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        euint64 transferred = _transfer(from, to, FHE.fromExternal(encryptedAmount, inputProof));
-        FHE.allowTransient(transferred, msg.sender);
-        return transferred;
+    ) public returns (euint64) {
+        return confidentialTransferFrom(from, to, encryptedAmount, inputProof, bytes32(0));
     }
 
     /// @inheritdoc IERC7984
-    function confidentialTransferFrom(address from, address to, euint64 amount) public virtual returns (euint64) {
-        require(FHE.isAllowed(amount, msg.sender), ERC7984UnauthorizedUseOfEncryptedAmount(amount, msg.sender));
+    function confidentialTransferFrom(
+        address from,
+        address to,
+        externalEuint64 encryptedAmount,
+        bytes calldata inputProof,
+        bytes32 memo
+    ) public virtual returns (euint64) {
         require(isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        euint64 transferred = _transfer(from, to, amount);
+        euint64 transferred = _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
         FHE.allowTransient(transferred, msg.sender);
         return transferred;
     }
@@ -151,18 +153,19 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         externalEuint64 encryptedAmount,
         bytes calldata inputProof,
         bytes calldata data
-    ) public virtual returns (euint64) {
-        return _transferAndCall(msg.sender, to, FHE.fromExternal(encryptedAmount, inputProof), data);
+    ) public returns (euint64) {
+        return confidentialTransferAndCall(to, encryptedAmount, inputProof, data, bytes32(0));
     }
 
     /// @inheritdoc IERC7984
     function confidentialTransferAndCall(
         address to,
-        euint64 amount,
-        bytes calldata data
+        externalEuint64 encryptedAmount,
+        bytes calldata inputProof,
+        bytes calldata data,
+        bytes32 memo
     ) public virtual returns (euint64) {
-        require(FHE.isAllowed(amount, msg.sender), ERC7984UnauthorizedUseOfEncryptedAmount(amount, msg.sender));
-        return _transferAndCall(msg.sender, to, amount, data);
+        return _transferAndCall(msg.sender, msg.sender, to, FHE.fromExternal(encryptedAmount, inputProof), data, memo);
     }
 
     /// @inheritdoc IERC7984
@@ -172,21 +175,21 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         externalEuint64 encryptedAmount,
         bytes calldata inputProof,
         bytes calldata data
-    ) public virtual returns (euint64) {
-        require(isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        return _transferAndCall(from, to, FHE.fromExternal(encryptedAmount, inputProof), data);
+    ) public returns (euint64) {
+        return confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, bytes32(0));
     }
 
     /// @inheritdoc IERC7984
     function confidentialTransferFromAndCall(
         address from,
         address to,
-        euint64 amount,
-        bytes calldata data
+        externalEuint64 encryptedAmount,
+        bytes calldata inputProof,
+        bytes calldata data,
+        bytes32 memo
     ) public virtual returns (euint64) {
-        require(FHE.isAllowed(amount, msg.sender), ERC7984UnauthorizedUseOfEncryptedAmount(amount, msg.sender));
         require(isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        return _transferAndCall(from, to, amount, data);
+        return _transferAndCall(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), data, memo);
     }
 
     /**
@@ -225,69 +228,99 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         emit AmountDisclosed(encryptedAmount, cleartextAmount);
     }
 
+    /**
+     * @dev Sets the operator status of `operator` for `holder` until `until`.
+     *
+     * NOTE: A holder is always an operator of itself and has unrestricted access to its own tokens. That cannot be
+     * changed, therefore setting `holder` as its own operator reverts.
+     */
     function _setOperator(address holder, address operator, uint48 until) internal virtual {
+        require(holder != operator && operator != address(0), ERC7984InvalidOperator(operator));
         _operators[holder][operator] = until;
         emit OperatorSet(holder, operator, until);
     }
 
-    function _mint(address to, euint64 amount) internal returns (euint64 transferred) {
+    /**
+     * @dev Mints `amount` to `to`. `operator` is the account that initiated the mint (e.g. `msg.sender`, or the signer
+     * of an authorization) and is forwarded to {_update}.
+     */
+    function _mint(address operator, address to, euint64 amount, bytes32 memo) internal returns (euint64 transferred) {
         require(to != address(0), ERC7984InvalidReceiver(address(0)));
-        return _update(address(0), to, amount);
+        return _update(operator, address(0), to, amount, memo);
     }
 
-    function _burn(address from, euint64 amount) internal returns (euint64 transferred) {
+    /**
+     * @dev Burns `amount` from `from`. `operator` is the account that initiated the burn and is forwarded to
+     * {_update}.
+     */
+    function _burn(
+        address operator,
+        address from,
+        euint64 amount,
+        bytes32 memo
+    ) internal returns (euint64 transferred) {
         require(from != address(0), ERC7984InvalidSender(address(0)));
-        return _update(from, address(0), amount);
+        return _update(operator, from, address(0), amount, memo);
     }
 
-    function _transfer(address from, address to, euint64 amount) internal returns (euint64 transferred) {
+    /**
+     * @dev Transfers `amount` from `from` to `to`. `operator` is the account that initiated the transfer and is
+     * forwarded to {_update}.
+     *
+     * NOTE: This function does not check that `operator` is authorized to move funds of `from`. Callers are
+     * responsible for that check (see {confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32}).
+     */
+    function _transfer(
+        address operator,
+        address from,
+        address to,
+        euint64 amount,
+        bytes32 memo
+    ) internal returns (euint64 transferred) {
         require(from != address(0), ERC7984InvalidSender(address(0)));
         require(to != address(0), ERC7984InvalidReceiver(address(0)));
-        return _update(from, to, amount);
+        return _update(operator, from, to, amount, memo);
     }
 
     /**
      * @dev Transfers the given amount of tokens from `from` to `to` and calls the `onConfidentialTransferReceived`
-     * function on the recipient.
+     * function on the recipient. `operator` is the account that initiated the transfer: it is forwarded to
+     * {_update} and passed as `operator` to the recipient callback.
      *
-     * The token contract initiates a second transfer refunding the tokens from the recipient to the sender--the
-     * amount is 0 if the callback succeeds, otherwise the amount is the amount that was transferred.
+     * If the recipient is a contract, it must implement {IERC7984Receiver-onConfidentialTransferReceived} and return
+     * the acceptance magic value. Otherwise, the transfer reverts. See {ERC7984Utils-checkOnTransferReceived}.
      *
-     * The returned `transferred` amount is a fresh ciphertext computed as `sent - refund`
-     * and `msg.sender` only receives a transient FHE allowance for it. This value is generally
-     * intended to be processed only in the same transaction. Event observers see `sent` and `refund` individually.
-     *
-     * WARNING: The refund triggered when {IERC7984Receiver-onConfidentialTransferReceived} returns an encrypted
-     * false is best-effort only. A receiver that transfers, burns, or otherwise reduces its balance during
-     * the hook can still return false, in which case the refund transfers zero tokens. The sender's tokens
-     * end up with the recipient rather than being refunded.
-     *
-     * WARNING: Refunds are subject to the same validation flow as a normal transfer--they may fail for a variety of
-     * reasons (such as failed hook validation in {ERC7984Hooked}). In these cases, the tokens do not return to the sender.
+     * `msg.sender` receives a transient FHE allowance for the returned `transferred` amount.
      */
     function _transferAndCall(
+        address operator,
         address from,
         address to,
         euint64 amount,
-        bytes calldata data
+        bytes calldata data,
+        bytes32 memo
     ) internal returns (euint64 transferred) {
-        // Try to transfer amount + replace input with actually transferred amount.
-        euint64 sent = _transfer(from, to, amount);
-
-        // Perform callback
-        ebool success = ERC7984Utils.checkOnTransferReceived(msg.sender, from, to, sent, data);
-
-        // Try to refund if callback fails
-        euint64 refund = _update(to, from, FHE.select(success, FHE.asEuint64(0), sent));
-        transferred = FHE.sub(sent, refund);
+        transferred = _transfer(operator, from, to, amount, memo);
+        ERC7984Utils.checkOnTransferReceived(operator, from, to, transferred, data);
         FHE.allowTransient(transferred, msg.sender);
     }
 
     /**
      * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
-     * Emits a {ConfidentialTransfer} event with the successfully transferred amount.
+     *
+     * `operator` is the account that initiated the update: the holder itself, an approved operator, the signer of an
+     * authorization, or the account that triggered a mint, burn, wrap or unwrap. It is not authenticated here and is
+     * informational for extensions (e.g. screening or hooks). The base implementation ignores it.
+     *
+     * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
      */
-    function _update(address from, address to, euint64 amount) internal virtual returns (euint64 transferred) {
+    function _update(
+        address /* operator */,
+        address from,
+        address to,
+        euint64 amount,
+        bytes32 memo
+    ) internal virtual returns (euint64 transferred) {
         ebool success;
         euint64 ptr;
 
@@ -319,6 +352,6 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         if (from != address(0)) FHE.allow(transferred, from);
         if (to != address(0)) FHE.allow(transferred, to);
         FHE.allowThis(transferred);
-        emit ConfidentialTransfer(from, to, transferred);
+        emit ConfidentialTransfer(from, to, transferred, memo);
     }
 }

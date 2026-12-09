@@ -1,13 +1,17 @@
 import { $ERC7984Hooked } from '../../../../types/contracts-exposed/token/ERC7984/extensions/ERC7984Hooked.sol/$ERC7984Hooked';
 import { INTERFACE_IDS, INVALID_ID } from '../../../helpers/interface';
-import { FhevmType } from '@fhevm/hardhat-plugin';
+import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 import { expect } from 'chai';
-import { ethers, fhevm } from 'hardhat';
+import { ethers } from 'hardhat';
+
+const name = 'name';
+const symbol = 'symbol';
+const decimals = 6;
 
 describe('ERC7984Hooked', function () {
   beforeEach(async function () {
     const [admin, holder, recipient, anyone] = await ethers.getSigners();
-    const token = (await ethers.deployContract('$ERC7984HookedMock', ['name', 'symbol', 'uri', admin])).connect(
+    const token = (await ethers.deployContract('$ERC7984HookedMock', [name, symbol, admin])).connect(
       anyone,
     ) as $ERC7984Hooked;
     const hookModule = await ethers.deployContract('$ERC7984HookModuleMock');
@@ -132,27 +136,49 @@ describe('ERC7984Hooked', function () {
       await this.token['$_mint(address,uint64)'](this.holder, 1000);
     });
 
-    it('should call pre-transfer hooks', async function () {
-      await expect(
-        this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 100n),
-      ).to.emit(this.hookModule, 'PreTransfer');
+    it('should call pre-transfer hooks with the operator', async function () {
+      await expect(this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 100n))
+        .to.emit(this.hookModule, 'PreTransfer')
+        .withArgs(this.holder.address);
     });
 
-    it('should call post-transfer hooks', async function () {
+    it('should call post-transfer hooks with the operator', async function () {
+      await expect(this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 100n))
+        .to.emit(this.hookModule, 'PostTransfer')
+        .withArgs(this.holder.address);
+    });
+
+    it('should pass a delegated operator to pre and post transfer hooks', async function () {
+      const timestamp = (await ethers.provider.getBlock('latest'))!.timestamp + 100;
+      await this.token.connect(this.holder).setOperator(this.anyone.address, timestamp);
+
+      const encryptedInput = await fhevm
+        .createEncryptedInput(await this.token.getAddress(), this.anyone.address)
+        .add64(100)
+        .encrypt();
+
       await expect(
-        this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 100n),
-      ).to.emit(this.hookModule, 'PostTransfer');
+        this.token
+          .connect(this.anyone)
+          ['confidentialTransferFrom(address,address,bytes32,bytes)'](
+            this.holder.address,
+            this.recipient.address,
+            encryptedInput.handles[0],
+            encryptedInput.inputProof,
+          ),
+      )
+        .to.emit(this.hookModule, 'PreTransfer')
+        .withArgs(this.anyone.address)
+        .to.emit(this.hookModule, 'PostTransfer')
+        .withArgs(this.anyone.address);
     });
 
     for (const approve of [true, false]) {
       it(`should react correctly to module ${approve ? 'approval' : 'denial'}`, async function () {
         await this.hookModule.setIsCompliant(approve);
-        await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 100n);
-
-        const recipientBalance = await this.token.confidentialBalanceOf(this.recipient);
         await expect(
-          fhevm.userDecryptEuint(FhevmType.euint64, recipientBalance, this.token.target, this.recipient),
-        ).to.eventually.equal(approve ? 100 : 0);
+          this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 100n),
+        ).to.changeConfidentialBalance(this.token, this.recipient, approve ? 100 : 0);
       });
     }
   });
@@ -167,4 +193,6 @@ describe('ERC7984Hooked', function () {
       await expect(this.token.isModuleManager(this.holder)).to.eventually.be.false;
     });
   });
+
+  shouldBehaveLikeERC7984(name, symbol, decimals);
 });

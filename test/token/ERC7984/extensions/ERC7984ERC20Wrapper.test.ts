@@ -1,6 +1,9 @@
 import { ERC7984ERC20WrapperMock } from '../../../../types';
+import { allowHandle } from '../../../helpers/acl';
 import { INTERFACE_IDS, INVALID_ID } from '../../../helpers/interface';
+import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 import { FhevmType } from '@fhevm/hardhat-plugin';
+import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
 import { HardhatEthersSigner } from '@nomicfoundation/hardhat-ethers/signers';
 import { time } from '@nomicfoundation/hardhat-network-helpers';
 import { expect } from 'chai';
@@ -8,7 +11,6 @@ import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
 const symbol = 'CFT';
-const uri = 'https://example.com/metadata';
 
 /* eslint-disable no-unexpected-multiline */
 describe('ERC7984ERC20Wrapper', function () {
@@ -17,7 +19,7 @@ describe('ERC7984ERC20Wrapper', function () {
     const [holder, recipient, operator] = accounts;
 
     const token = await ethers.deployContract('$ERC20Mock', ['Public Token', 'PT', 18]);
-    const wrapper = await ethers.deployContract('$ERC7984ERC20WrapperMock', [token, name, symbol, uri]);
+    const wrapper = await ethers.deployContract('$ERC7984ERC20WrapperMock', [token, name, symbol]);
 
     this.accounts = accounts.slice(3);
     this.holder = holder;
@@ -30,13 +32,20 @@ describe('ERC7984ERC20Wrapper', function () {
     await this.token.connect(this.holder).approve(this.wrapper, ethers.MaxUint256);
   });
 
+  describe('should behave like ERC7984', function () {
+    beforeEach(async function () {
+      this.token = this.wrapper;
+    });
+    shouldBehaveLikeERC7984(name, symbol, 6, { supportsERC7984ERC20Wrapper: true });
+  });
+
   describe('ERC165', async function () {
     it('should support interface', async function () {
       await expect(this.wrapper.supportsInterface(INTERFACE_IDS.ERC165)).to.eventually.be.true;
       await expect(this.wrapper.supportsInterface(INTERFACE_IDS.ERC1363Receiver)).to.eventually.be.true;
       await expect(this.wrapper.supportsInterface(INTERFACE_IDS.ERC7984)).to.eventually.be.true;
       await expect(this.wrapper.supportsInterface(INTERFACE_IDS.ERC7984ERC20Wrapper)).to.eventually.be.true;
-      await expect(this.token.supportsInterface(INTERFACE_IDS.ERC7984RWA)).to.eventually.be.false;
+      await expect(this.wrapper.supportsInterface(INTERFACE_IDS.ERC7984RWA)).to.eventually.be.false;
     });
 
     it('should not support interface', async function () {
@@ -47,54 +56,55 @@ describe('ERC7984ERC20Wrapper', function () {
   describe('Wrap', async function () {
     for (const viaCallback of [false, true]) {
       describe(`via ${viaCallback ? 'callback' : 'transfer from'}`, function () {
+        it('emits Wrap event', async function () {
+          const amountToWrap = ethers.parseUnits('101', 11);
+          const roundedAmount = ethers.parseUnits('10', 12);
+
+          let call;
+          if (viaCallback) {
+            call = this.token.connect(this.holder).transferAndCall(this.wrapper, amountToWrap);
+          } else {
+            call = this.wrapper.connect(this.holder).wrap(this.holder.address, amountToWrap);
+          }
+
+          await expect(call).to.emit(this.wrapper, 'Wrap').withArgs(this.holder.address, roundedAmount, anyValue);
+          const [, , encryptedWrappedAmount] = (await this.wrapper.queryFilter(this.wrapper.filters.Wrap()))[0].args;
+          await expect(
+            fhevm.userDecryptEuint(FhevmType.euint64, encryptedWrappedAmount, this.wrapper.target, this.holder),
+          ).to.eventually.equal(10);
+        });
+
         it('with multiple of rate', async function () {
           const amountToWrap = ethers.parseUnits('100', 18);
 
-          if (viaCallback) {
-            await this.token.connect(this.holder).transferAndCall(this.wrapper, amountToWrap);
-          } else {
-            await this.wrapper.connect(this.holder).wrap(this.holder.address, amountToWrap);
-          }
+          const tx = viaCallback
+            ? this.token.connect(this.holder).transferAndCall(this.wrapper, amountToWrap)
+            : this.wrapper.connect(this.holder).wrap(this.holder.address, amountToWrap);
 
-          await expect(this.token.balanceOf(this.holder)).to.eventually.equal(ethers.parseUnits('900', 18));
-          const wrappedBalanceHandle = await this.wrapper.confidentialBalanceOf(this.holder.address);
-          await expect(
-            fhevm.userDecryptEuint(FhevmType.euint64, wrappedBalanceHandle, this.wrapper.target, this.holder),
-          ).to.eventually.equal(ethers.parseUnits('100', 6));
+          await expect(tx).to.changeTokenBalance(this.token, this.holder, -ethers.parseUnits('100', 18));
+          await expect(tx).to.changeConfidentialBalance(this.wrapper, this.holder, ethers.parseUnits('100', 6));
         });
 
         it('with value less than rate', async function () {
           const amountToWrap = ethers.parseUnits('100', 8);
 
-          if (viaCallback) {
-            await this.token.connect(this.holder).transferAndCall(this.wrapper, amountToWrap);
-          } else {
-            await this.wrapper.connect(this.holder).wrap(this.holder.address, amountToWrap);
-          }
+          const tx = viaCallback
+            ? this.token.connect(this.holder).transferAndCall(this.wrapper, amountToWrap)
+            : this.wrapper.connect(this.holder).wrap(this.holder.address, amountToWrap);
 
-          await expect(this.token.balanceOf(this.holder)).to.eventually.equal(ethers.parseUnits('1000', 18));
-          const wrappedBalanceHandle = await this.wrapper.confidentialBalanceOf(this.holder.address);
-          await expect(
-            fhevm.userDecryptEuint(FhevmType.euint64, wrappedBalanceHandle, this.wrapper.target, this.holder),
-          ).to.eventually.equal(0);
+          await expect(tx).to.changeTokenBalance(this.token, this.holder, 0);
+          await expect(tx).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
         });
 
         it('with non-multiple of rate', async function () {
           const amountToWrap = ethers.parseUnits('101', 11);
 
-          if (viaCallback) {
-            await this.token.connect(this.holder).transferAndCall(this.wrapper, amountToWrap);
-          } else {
-            await this.wrapper.connect(this.holder).wrap(this.holder.address, amountToWrap);
-          }
+          const tx = viaCallback
+            ? this.token.connect(this.holder).transferAndCall(this.wrapper, amountToWrap)
+            : this.wrapper.connect(this.holder).wrap(this.holder.address, amountToWrap);
 
-          await expect(this.token.balanceOf(this.holder)).to.eventually.equal(
-            ethers.parseUnits('1000', 18) - ethers.parseUnits('10', 12),
-          );
-          const wrappedBalanceHandle = await this.wrapper.confidentialBalanceOf(this.holder.address);
-          await expect(
-            fhevm.userDecryptEuint(FhevmType.euint64, wrappedBalanceHandle, this.wrapper.target, this.holder),
-          ).to.eventually.equal(10);
+          await expect(tx).to.changeTokenBalance(this.token, this.holder, -ethers.parseUnits('10', 12));
+          await expect(tx).to.changeConfidentialBalance(this.wrapper, this.holder, 10);
         });
 
         it('max amount works', async function () {
@@ -104,20 +114,11 @@ describe('ERC7984ERC20Wrapper', function () {
           const maxConfidentialSupply = await this.wrapper.maxTotalSupply();
           const maxUnderlyingBalance = maxConfidentialSupply * rate;
 
-          if (viaCallback) {
-            await this.token.connect(this.holder).transferAndCall(this.wrapper, maxUnderlyingBalance);
-          } else {
-            await this.wrapper.connect(this.holder).wrap(this.holder.address, maxUnderlyingBalance);
-          }
-
           await expect(
-            fhevm.userDecryptEuint(
-              FhevmType.euint64,
-              await this.wrapper.confidentialBalanceOf(this.holder.address),
-              this.wrapper.target,
-              this.holder,
-            ),
-          ).to.eventually.equal(maxConfidentialSupply);
+            viaCallback
+              ? this.token.connect(this.holder).transferAndCall(this.wrapper, maxUnderlyingBalance)
+              : this.wrapper.connect(this.holder).wrap(this.holder.address, maxUnderlyingBalance),
+          ).to.changeConfidentialBalance(this.wrapper, this.holder, maxConfidentialSupply);
         });
 
         it('amount exceeding max fails', async function () {
@@ -138,10 +139,44 @@ describe('ERC7984ERC20Wrapper', function () {
           ).to.be.revertedWithCustomError(this.wrapper, 'ERC7984TotalSupplyOverflow');
         });
 
-        if (viaCallback) {
-          it('to another address', async function () {
-            const amountToWrap = ethers.parseUnits('100', 18);
+        it('to another address', async function () {
+          const amountToWrap = ethers.parseUnits('100', 18);
 
+          const tx = viaCallback
+            ? this.token
+                .connect(this.holder)
+                ['transferAndCall(address,uint256,bytes)'](
+                  this.wrapper,
+                  amountToWrap,
+                  ethers.solidityPacked(['address'], [this.recipient.address]),
+                )
+            : this.wrapper.connect(this.holder).wrap(this.recipient.address, amountToWrap);
+
+          await expect(tx).to.changeTokenBalance(this.token, this.holder, -ethers.parseUnits('100', 18));
+          await expect(tx).to.changeConfidentialBalance(this.wrapper, this.recipient, ethers.parseUnits('100', 6));
+        });
+
+        it('to zero address fails', async function () {
+          const amountToWrap = ethers.parseUnits('100', 18);
+
+          const tx = viaCallback
+            ? this.token
+                .connect(this.holder)
+                ['transferAndCall(address,uint256,bytes)'](
+                  this.wrapper,
+                  amountToWrap,
+                  ethers.solidityPacked(['address'], [ethers.ZeroAddress]),
+                )
+            : this.wrapper.connect(this.holder).wrap(ethers.ZeroAddress, amountToWrap);
+
+          await expect(tx)
+            .to.be.revertedWithCustomError(this.wrapper, 'ERC7984InvalidReceiver')
+            .withArgs(ethers.ZeroAddress);
+        });
+
+        it("wrap event shouldn't be decryptable by sender with different recipient", async function () {
+          const amountToWrap = ethers.parseUnits('99', 18);
+          if (viaCallback) {
             await this.token
               .connect(this.holder)
               ['transferAndCall(address,uint256,bytes)'](
@@ -149,12 +184,39 @@ describe('ERC7984ERC20Wrapper', function () {
                 amountToWrap,
                 ethers.solidityPacked(['address'], [this.recipient.address]),
               );
+          } else {
+            await this.wrapper.connect(this.holder).wrap(this.recipient.address, amountToWrap);
+          }
 
-            await expect(this.token.balanceOf(this.holder)).to.eventually.equal(ethers.parseUnits('900', 18));
-            const wrappedBalanceHandle = await this.wrapper.confidentialBalanceOf(this.recipient.address);
+          const [, , encryptedWrappedAmount] = (await this.wrapper.queryFilter(this.wrapper.filters.Wrap()))[0].args;
+          await expect(
+            fhevm.userDecryptEuint(FhevmType.euint64, encryptedWrappedAmount, this.wrapper.target, this.holder),
+          ).to.be.rejected;
+        });
+
+        if (viaCallback) {
+          it('reverts with short transfer data', async function () {
+            const amountToWrap = ethers.parseUnits('100', 18);
+
             await expect(
-              fhevm.userDecryptEuint(FhevmType.euint64, wrappedBalanceHandle, this.wrapper.target, this.recipient),
-            ).to.eventually.equal(ethers.parseUnits('100', 6));
+              this.token
+                .connect(this.holder)
+                ['transferAndCall(address,uint256,bytes)'](this.wrapper, amountToWrap, '0x1234'),
+            ).to.be.revertedWithCustomError(this.wrapper, 'ERC7984InvalidTransferReceivedData');
+          });
+
+          it('reverts with abi-encoded transfer data', async function () {
+            const amountToWrap = ethers.parseUnits('100', 18);
+
+            await expect(
+              this.token
+                .connect(this.holder)
+                ['transferAndCall(address,uint256,bytes)'](
+                  this.wrapper,
+                  amountToWrap,
+                  ethers.AbiCoder.defaultAbiCoder().encode(['address'], [this.recipient.address]),
+                ),
+            ).to.be.revertedWithCustomError(this.wrapper, 'ERC7984InvalidTransferReceivedData');
           });
 
           it('from unauthorized caller', async function () {
@@ -287,6 +349,15 @@ describe('ERC7984ERC20Wrapper', function () {
         .withArgs(this.holder, this.operator);
     });
 
+    it('via an unapproved operator without an input proof', async function () {
+      const balanceHandle = await this.wrapper.confidentialBalanceOf(this.holder);
+      await allowHandle(this.holder, this.operator, balanceHandle);
+
+      await expect(this.wrapper.connect(this.operator).unwrap(this.holder, this.holder, balanceHandle))
+        .to.be.revertedWithCustomError(this.wrapper, 'ERC7984UnauthorizedSpender')
+        .withArgs(this.holder, this.operator);
+    });
+
     it('with a value not allowed to sender', async function () {
       const totalSupplyHandle = await this.wrapper.confidentialTotalSupply();
 
@@ -335,10 +406,43 @@ describe('ERC7984ERC20Wrapper', function () {
     it('returns unwrap amount', async function () {
       await this.wrapper
         .connect(this.holder)
-        .$_unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address));
+        .$_unwrap(
+          this.holder,
+          this.holder,
+          this.holder,
+          await this.wrapper.confidentialBalanceOf(this.holder.address),
+          `0x${'00'.repeat(12)}`,
+        );
 
       const [unwrapAmount] = (await this.wrapper.queryFilter(this.wrapper.filters.return$_unwrap()))[0].args;
       await expect(this.wrapper.unwrapRequester(unwrapAmount)).to.eventually.eq(this.holder);
+    });
+
+    describe('metadata', function () {
+      it('can be associated with an unwrap request', async function () {
+        const metadata = ethers.hexlify(ethers.randomBytes(12));
+        await this.wrapper
+          .connect(this.holder)
+          .$_unwrap(
+            this.holder,
+            this.holder,
+            this.holder,
+            await this.wrapper.confidentialBalanceOf(this.holder.address),
+            metadata,
+          );
+
+        const [unwrapRequestId] = (await this.wrapper.queryFilter(this.wrapper.filters.return$_unwrap()))[0].args;
+        await expect(this.wrapper.$_unwrapRequestMetadata(unwrapRequestId)).to.eventually.equal(metadata);
+      });
+
+      it('is 0 by default', async function () {
+        await this.wrapper
+          .connect(this.holder)
+          .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address));
+
+        const [, unwrapRequestId] = (await this.wrapper.queryFilter(this.wrapper.filters.UnwrapRequested()))[0].args;
+        await expect(this.wrapper.$_unwrapRequestMetadata(unwrapRequestId)).to.eventually.equal(`0x${'00'.repeat(12)}`);
+      });
     });
   });
 
@@ -350,12 +454,7 @@ describe('ERC7984ERC20Wrapper', function () {
     beforeEach(async function () {
       // Wrapper whose `_checkConfidentialTotalSupply` is a no-op, so `_update` silently caps the minted amount
       // instead of reverting on overflow. This is what makes an unminted amount observable.
-      this.wrapper = await ethers.deployContract('$ERC7984ERC20WrapperUncheckedSupplyMock', [
-        this.token,
-        name,
-        symbol,
-        uri,
-      ]);
+      this.wrapper = await ethers.deployContract('$ERC7984ERC20WrapperUncheckedSupplyMock', [this.token, name, symbol]);
 
       // Fund the holder with enough underlying to fill the confidential supply up to its maximum (plus some extra)
       await this.token.$_mint(this.holder.address, (maxConfidentialSupply + 1000n) * rate);
@@ -485,7 +584,7 @@ describe('ERC7984ERC20Wrapper', function () {
     describe('decimals', function () {
       it('when underlying has 6 decimals', async function () {
         const token = await ethers.deployContract('ERC20Mock', ['Public Token', 'PT', 6]);
-        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol, uri]);
+        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol]);
 
         await expect(wrapper.decimals()).to.eventually.equal(6);
         await expect(wrapper.rate()).to.eventually.equal(1);
@@ -493,7 +592,7 @@ describe('ERC7984ERC20Wrapper', function () {
 
       it('when underlying has more than 9 decimals', async function () {
         const token = await ethers.deployContract('ERC20Mock', ['Public Token', 'PT', 18]);
-        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol, uri]);
+        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol]);
 
         await expect(wrapper.decimals()).to.eventually.equal(6);
         await expect(wrapper.rate()).to.eventually.equal(10n ** 12n);
@@ -501,7 +600,7 @@ describe('ERC7984ERC20Wrapper', function () {
 
       it('when underlying has less than 6 decimals', async function () {
         const token = await ethers.deployContract('ERC20Mock', ['Public Token', 'PT', 4]);
-        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol, uri]);
+        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol]);
 
         await expect(wrapper.decimals()).to.eventually.equal(4);
         await expect(wrapper.rate()).to.eventually.equal(1);
@@ -509,7 +608,7 @@ describe('ERC7984ERC20Wrapper', function () {
 
       it('when underlying decimals are not available', async function () {
         const token = await ethers.deployContract('ERC20RevertDecimalsMock');
-        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol, uri]);
+        const wrapper = await ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol]);
 
         await expect(wrapper.decimals()).to.eventually.equal(6);
         await expect(wrapper.rate()).to.eventually.equal(10n ** 12n);
@@ -517,7 +616,7 @@ describe('ERC7984ERC20Wrapper', function () {
 
       it('when decimals are over `type(uint8).max`', async function () {
         const token = await ethers.deployContract('ERC20ExcessDecimalsMock');
-        await expect(ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol, uri])).to.be.reverted;
+        await expect(ethers.deployContract('ERC7984ERC20WrapperMock', [token, name, symbol])).to.be.reverted;
       });
     });
   });

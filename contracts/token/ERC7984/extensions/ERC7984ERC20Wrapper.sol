@@ -21,13 +21,23 @@ import {ERC7984} from "./../ERC7984.sol";
  *
  * WARNING: Minting assumes the full amount of the underlying token transfer has been received, hence some non-standard
  * tokens such as fee-on-transfer or other deflationary-type tokens are not supported by this wrapper.
+ *
+ * WARNING: This wrapper assumes that all minting activity will succeed. Any overrides to the {_mint} or
+ * {_update} functions must ensure they do not cause wrapping to fail silently. This extension should not be
+ * combined with {ERC7984Hooked} modules that may silently fail such as {ERC7984BalanceCapHookModule} and
+ * {ERC7984HolderCapHookModule}.
  */
 abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363Receiver {
+    struct UnwrapRequest {
+        address recipient;
+        bytes12 metadata;
+    }
+
     IERC20 private immutable _underlying;
     uint8 private immutable _decimals;
     uint256 private immutable _rate;
 
-    mapping(bytes32 unwrapRequestId => address recipient) private _unwrapRequests;
+    mapping(bytes32 unwrapRequestId => UnwrapRequest unwrapRequest) private _unwrapRequests;
 
     /**
      * @dev Per-holder amount that was paid for (i.e. the underlying was pulled into the wrapper) but that {_mint}
@@ -44,6 +54,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
 
     error InvalidUnwrapRequest(bytes32 unwrapRequestId);
     error ERC7984TotalSupplyOverflow();
+    error ERC7984InvalidTransferReceivedData();
 
     constructor(IERC20 underlying_) {
         _underlying = underlying_;
@@ -60,12 +71,12 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     }
 
     /**
-     * @dev `ERC1363` callback function which wraps tokens to the address specified in `data` or
-     * the address `from` (if no address is specified in `data`). This function refunds any excess tokens
-     * sent beyond the nearest multiple of {rate} to `from`. See {wrap} for more details on wrapping tokens.
+     * @dev `ERC1363` callback function which wraps tokens to the address resolved by
+     * {_getOnTransferReceivedWrapRecipient}. This function refunds any excess tokens sent beyond the nearest
+     * multiple of {rate} to `from`. See {wrap} for more details on wrapping tokens.
      */
     function onTransferReceived(
-        address /*operator*/,
+        address operator,
         address from,
         uint256 amount,
         bytes calldata data
@@ -74,8 +85,8 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         require(underlying() == msg.sender, ERC7984UnauthorizedCaller(msg.sender));
 
         // mint confidential token
-        address to = data.length < 20 ? from : address(bytes20(data));
-        _mintOrIncreaseUnmintedAmount(to, FHE.asEuint64(SafeCast.toUint64(amount / rate())));
+        address to = _getOnTransferReceivedWrapRecipient(operator, from, data);
+        _wrap(operator, to, amount);
 
         // transfer excess back to the sender
         uint256 excess = amount % rate();
@@ -93,23 +104,21 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * Returns the amount of wrapped token sent.
      */
     function wrap(address to, uint256 amount) public virtual override returns (euint64) {
-        // take ownership of the tokens
         SafeERC20.safeTransferFrom(IERC20(underlying()), msg.sender, address(this), amount - (amount % rate()));
 
-        // mint confidential token
-        euint64 wrappedAmountSent = _mintOrIncreaseUnmintedAmount(
-            to,
-            FHE.asEuint64(SafeCast.toUint64(amount / rate()))
-        );
-        FHE.allowTransient(wrappedAmountSent, msg.sender);
+        euint64 wrappedAmount = _wrap(msg.sender, to, amount);
+        if (to != msg.sender) {
+            FHE.allowTransient(wrappedAmount, msg.sender);
+        }
 
-        return wrappedAmountSent;
+        return wrappedAmount;
     }
 
     /// @dev Unwrap without passing an input proof. See {unwrap-address-address-bytes32-bytes} for more details.
     function unwrap(address from, address to, euint64 amount) public virtual returns (bytes32) {
         require(FHE.isAllowed(amount, msg.sender), ERC7984UnauthorizedUseOfEncryptedAmount(amount, msg.sender));
-        return _unwrap(from, to, amount);
+        require(msg.sender == from || isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
+        return _unwrap(msg.sender, from, to, amount, bytes12(0));
     }
 
     /**
@@ -123,7 +132,8 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         externalEuint64 encryptedAmount,
         bytes calldata inputProof
     ) public virtual returns (bytes32) {
-        return _unwrap(from, to, FHE.fromExternal(encryptedAmount, inputProof));
+        require(msg.sender == from || isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
+        return _unwrap(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), bytes12(0));
     }
 
     /// @inheritdoc IERC7984ERC20Wrapper
@@ -200,7 +210,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * `unwrapRequestId`. Returns `address(0)` if there is no pending unwrap request with id `unwrapRequestId`.
      */
     function unwrapRequester(bytes32 unwrapRequestId) public view virtual returns (address) {
-        return _unwrapRequests[unwrapRequestId];
+        return _unwrapRequests[unwrapRequestId].recipient;
     }
 
     /**
@@ -234,9 +244,13 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * difference is added to the unminted balance of `to`, so the underlying tokens already pulled into the wrapper
      * remain redeemable through {unwrap}. See {_unmintedAmounts}.
      */
-    function _mintOrIncreaseUnmintedAmount(address to, euint64 amount) internal virtual returns (euint64) {
+    function _mintOrIncreaseUnmintedAmount(
+        address operator,
+        address to,
+        euint64 amount
+    ) internal virtual returns (euint64) {
         // mint
-        euint64 mintedAmount = _mint(to, amount);
+        euint64 mintedAmount = _mint(operator, to, amount, bytes32(0));
 
         // missing
         euint64 missingAmount = FHE.sub(amount, mintedAmount);
@@ -258,7 +272,11 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * Consuming the unminted balance first ensures the underlying tokens that were pulled in but never minted (see
      * {_unmintedAmounts}) are released before any confidential balance is burned.
      */
-    function _burnOrDecreaseUnmintedAmount(address from, euint64 amount) internal virtual returns (euint64) {
+    function _burnOrDecreaseUnmintedAmount(
+        address operator,
+        address from,
+        euint64 amount
+    ) internal virtual returns (euint64) {
         euint64 current = _unmintedAmounts[from];
         euint64 consumedAmount = FHE.min(current, amount);
         euint64 newUnmintedAmount = FHE.sub(current, consumedAmount);
@@ -266,26 +284,82 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         FHE.allowThis(newUnmintedAmount);
         FHE.allow(newUnmintedAmount, from);
 
-        euint64 burnedAmount = _burn(from, FHE.sub(amount, consumedAmount));
+        euint64 burnedAmount = _burn(operator, from, FHE.sub(amount, consumedAmount), bytes32(0));
         return FHE.add(consumedAmount, burnedAmount);
     }
 
     /// @inheritdoc ERC7984
-    function _update(address from, address to, euint64 amount) internal virtual override returns (euint64) {
+    function _update(
+        address operator,
+        address from,
+        address to,
+        euint64 amount,
+        bytes32 memo
+    ) internal virtual override returns (euint64) {
         if (from == address(0)) {
             _checkConfidentialTotalSupply();
         }
-        return super._update(from, to, amount);
+        return super._update(operator, from, to, amount, memo);
     }
 
-    /// @dev Internal logic for handling the creation of unwrap requests. Returns the unwrap request id.
-    function _unwrap(address from, address to, euint64 amount) internal virtual returns (bytes32) {
+    /**
+     * @dev Resolves the wrap recipient from an ERC-1363 `onTransferReceived` callback.
+     *
+     * Default encoding:
+     *
+     * * empty `data`: wrap to `from`
+     * * exactly 20 bytes: wrap to the recipient encoded in `data`
+     * * otherwise: revert with {ERC7984InvalidTransferReceivedData}
+     */
+    function _getOnTransferReceivedWrapRecipient(
+        address /*operator*/,
+        address from,
+        bytes calldata data
+    ) internal view virtual returns (address) {
+        uint256 length = data.length;
+        if (length == 0) {
+            return from;
+        }
+        if (length == 20) {
+            return address(bytes20(data));
+        }
+        revert ERC7984InvalidTransferReceivedData();
+    }
+
+    /**
+     * @dev Internal logic for handling wrapping of tokens. Sourcing of the underlying token must be handled by the caller.
+     * The `amount` parameter is the amount of underlying tokens to wrap. `operator` is the account that initiated the
+     * wrap (`msg.sender` for {wrap}, the ERC-1363 `operator` for {onTransferReceived}).
+     */
+    function _wrap(address operator, address to, uint256 amount) internal virtual returns (euint64) {
+        euint64 wrappedAmountSent = _mintOrIncreaseUnmintedAmount(
+            operator,
+            to,
+            FHE.asEuint64(SafeCast.toUint64(amount / rate()))
+        );
+        emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
+
+        return wrappedAmountSent;
+    }
+
+    /**
+     * @dev Internal logic for handling the creation of unwrap requests. Returns the unwrap request id.
+     * `operator` is the account that initiated the unwrap (`msg.sender` for {unwrap}).
+     *
+     * WARNING: This function does not check that `operator` is authorized to move funds of `from`. Callers are
+     * responsible for that check (see {unwrap}).
+     */
+    function _unwrap(
+        address operator,
+        address from,
+        address to,
+        euint64 amount,
+        bytes12 unwrapMetadata
+    ) internal virtual returns (bytes32) {
         require(to != address(0), ERC7984InvalidReceiver(to));
-        require(from == msg.sender || isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
 
         // Consume from unminted amounts first, then burn the rest, and see how much we actually got
-        euint64 unwrapAmount_ = _burnOrDecreaseUnmintedAmount(from, amount);
-
+        euint64 unwrapAmount_ = _burnOrDecreaseUnmintedAmount(operator, from, amount);
         FHE.makePubliclyDecryptable(unwrapAmount_);
 
         assert(unwrapRequester(euint64.unwrap(unwrapAmount_)) == address(0));
@@ -294,10 +368,15 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         // cipher-texts are unique--this holds here but is not always true. Be cautious when assuming
         // cipher-text uniqueness.
         bytes32 unwrapRequestId = euint64.unwrap(unwrapAmount_);
-        _unwrapRequests[unwrapRequestId] = to;
+        _unwrapRequests[unwrapRequestId] = UnwrapRequest({recipient: to, metadata: unwrapMetadata});
 
         emit UnwrapRequested(to, unwrapRequestId, unwrapAmount_);
         return unwrapRequestId;
+    }
+
+    /// @dev Returns the metadata associated with a pending unwrap request identified by `unwrapRequestId`.
+    function _unwrapRequestMetadata(bytes32 unwrapRequestId) internal view virtual returns (bytes12) {
+        return _unwrapRequests[unwrapRequestId].metadata;
     }
 
     /**

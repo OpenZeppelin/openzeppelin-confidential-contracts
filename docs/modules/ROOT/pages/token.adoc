@@ -13,10 +13,12 @@ While the standard is built with inspiration from ERC-20, it is not ERC-20 compl
 The token standard exposes eight different transfer functions. They are all permutations of the following options:
 
 * `transfer` and `transferFrom`: `transfer` moves tokens from the sender while `transferFrom` moves tokens from a specified `from` address. See xref:#operator[operator].
-* With and without `inputProof`: An `inputProof` can be provided to prove that the sender knows the value of the ciphertext `amount` provided.
 * With and without an `ERC1363` style callback: The standard implements callbacks, see the xref:#callback[callback] section for more details.
+* With and without a `memo`: A `bytes32` memo can be attached to the transfer and is emitted in the xref:api:interfaces.adoc#IERC7984-ConfidentialTransfer-address-address-euint64-bytes32-[`++ConfidentialTransfer++`] event.
 
-Select the appropriate transfer function and generate a ciphertext using https://github.com/zama-ai/fhevm-js[fhevm-js]. If the ciphertext is a new value, or the sender does not have permission to access the ciphertext, an input-proof must be provided to show that the sender knows the value of the ciphertext.
+All transfer functions take an encrypted amount and an `inputProof`. Select the appropriate transfer function and generate a ciphertext and input proof using https://github.com/zama-ai/fhevm-js[fhevm-js]. The input proof shows that the sender knows the value of the ciphertext.
+
+To transfer an existing ciphertext that the sender already has ACL permission to access, pass its handle with an empty `inputProof` instead. Contracts can convert a `euint64` handle to the expected `externalEuint64` type using xref:api:utils.adoc#HandleHelper-toExternal-euint64-[`++HandleHelper.toExternal++`].
 
 [[operator]]
 === Operator
@@ -39,7 +41,39 @@ WARNING: Setting an operator for any amount of time allows the operator to _**ta
 
 The token standard exposes transfer functions with and without callbacks. It is up to the caller to decide if a callback is necessary for the transfer. For smart contracts that support it, callbacks allow the operator approval step to be skipped and directly invoke the receiver contract via a callback.
 
-Smart contracts that are the target of a callback must implement xref:api:interfaces.adoc#IERC7984Receiver[`++IERC7984Receiver++`]. After balances are updated for a transfer, the callback is triggered by calling the xref:api:interfaces.adoc#IERC7984Receiver-onConfidentialTransferReceived-address-address-euint64-bytes-[`++onConfidentialTransferReceived++`] function. The function must either revert or return an `ebool` indicating success. If the callback returns false, the ERC-7984 token contract attempts to refund the tokens from the recipient to the sender.
+Smart contracts that are the target of a callback must implement xref:api:interfaces.adoc#IERC7984Receiver[`++IERC7984Receiver++`]. After balances are updated for a transfer, the callback is triggered by calling the xref:api:interfaces.adoc#IERC7984Receiver-onConfidentialTransferReceived-address-address-euint64-bytes-[`++onConfidentialTransferReceived++`] function. To accept the transfer, the function must return its own selector (`IERC7984Receiver.onConfidentialTransferReceived.selector`). If the callback reverts or returns any other value, the whole transfer reverts.
+
+Accepting or rejecting the transfer is a public decision. A receiver that needs to reject (part of) a transfer based on confidential data should accept it, and send the amount to reject back to the sender by calling `confidentialTransfer` on the token (`msg.sender` in the callback) with an amount chosen confidentially (for example using `FHE.select`). This refund is a regular transfer: it is subject to the token's compliance checks (such as restrictions, freezing or hooks), so the receiver should process or store the amount that was actually transferred back. Callers of `confidentialTransferAndCall` that need to know whether they were refunded should compare their balance before and after the call.
+
+[[erc165]]
+=== Interface detection
+
+xref:api:token.adoc#ERC7984[`++ERC7984++`] implements https://eips.ethereum.org/EIPS/eip-165[ERC-165], so other contracts can detect at runtime whether an address is a confidential token and which extensions it exposes. The xref:api:interfaces.adoc#IERC7984[`++IERC7984++`] interface itself inherits `IERC165`, which makes `supportsInterface` part of the standard's surface rather than an optional add-on.
+
+The table below lists every identifier the library registers. A plain `ERC7984` token reports the first two; each extension adds its own.
+
+[cols="1,1,3"]
+|===
+| Interface | Identifier | Registered by
+
+| `IERC165`
+| `0x01ffc9a7`
+| `ERC165` (inherited)
+
+| `IERC7984`
+| `0x4958f2a4`
+| xref:api:token.adoc#ERC7984[`++ERC7984++`]
+
+| `IERC7984ERC20Wrapper`
+| `0x1f1c62b2`
+| xref:api:token.adoc#ERC7984ERC20Wrapper[`++ERC7984ERC20Wrapper++`]
+
+| `IERC7984Hooked`
+| `0xc314aa05`
+| xref:api:token.adoc#ERC7984Hooked[`++ERC7984Hooked++`]
+|===
+
+NOTE: The identifiers above are informational. Compute them with their corresponding interface (for example `type(IERC7984).interfaceId`) rather than hardcoding the literals. These interfaces are draft and the identifiers change whenever a function signature is added, removed or changed.
 
 [[examples]]
 == Examples
@@ -63,16 +97,21 @@ Swapping from a non-confidential ERC-20 to a confidential ERC-7984 is simple and
 
 [source,solidity]
 ----
-function wrap(address to, uint256 amount) public virtual {
-    // take ownership of the tokens
-    SafeERC20.safeTransferFrom(underlying(), msg.sender, address(this), amount - (amount % rate()));
+function wrap(address to, uint256 amount) public virtual override returns (euint64) {
+    SafeERC20.safeTransferFrom(IERC20(underlying()), msg.sender, address(this), amount - (amount % rate()));
 
-    // mint confidential token
-    _mint(to, (amount / rate()).toUint64().asEuint64());
+    euint64 wrappedAmount = _mint(msg.sender, to, FHE.asEuint64(SafeCast.toUint64(amount / rate())), bytes32(0));
+
+    emit Wrap(to, amount - (amount % rate()), wrappedAmount);
+    if (to != msg.sender) {
+        FHE.allowTransient(wrappedAmount, msg.sender);
+    }
+
+    return wrappedAmount;
 }
 ----
 
-The `ERC20` token is simply transferred in, which would revert on failure. We then transfer out the correct amount of the ERC-7984 using the internal `_mint` function, which is guaranteed to succeed.
+The `ERC20` token is simply transferred in, which would revert on failure. We then mint the correct amount of the ERC-7984 by calling the internal `_mint` function with `msg.sender` as the `operator`.
 
 ==== Swap ERC-7984 to ERC-7984
 
@@ -80,7 +119,7 @@ Swapping from a confidential ERC-7984 to another confidential ERC-7984 is a bit 
 
 [source,solidity]
 ----
-include::api:example$SwapERC7984ToERC7984.sol[lines=8..23]
+include::api:example$SwapERC7984ToERC7984.sol[lines=11..31]
 ----
 
 The steps are as follows:

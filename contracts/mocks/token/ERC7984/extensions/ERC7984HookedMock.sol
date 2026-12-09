@@ -9,12 +9,7 @@ import {ERC7984Hooked} from "./../../../../token/ERC7984/extensions/ERC7984Hooke
 import {ERC7984Mock} from "./../ERC7984Mock.sol";
 
 contract ERC7984HookedMock is ERC7984Hooked, ERC7984Mock, Ownable {
-    constructor(
-        string memory name,
-        string memory symbol,
-        string memory tokenUri,
-        address admin
-    ) ERC7984Mock(name, symbol, tokenUri) Ownable(admin) {}
+    constructor(string memory name, string memory symbol, address admin) ERC7984Mock(name, symbol) Ownable(admin) {}
 
     function supportsInterface(bytes4 interfaceId) public view virtual override(ERC7984Hooked, ERC7984) returns (bool) {
         return super.supportsInterface(interfaceId);
@@ -25,10 +20,12 @@ contract ERC7984HookedMock is ERC7984Hooked, ERC7984Mock, Ownable {
     }
 
     function _update(
+        address operator,
         address from,
         address to,
-        euint64 amount
+        euint64 amount,
+        bytes32 memo
     ) internal virtual override(ERC7984Mock, ERC7984Hooked) returns (euint64) {
-        return super._update(from, to, amount);
+        return super._update(operator, from, to, amount, memo);
     }
 }

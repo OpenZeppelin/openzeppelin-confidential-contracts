@@ -1,3 +1,4 @@
+import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 // @ts-ignore
 import { FhevmType } from '@fhevm/hardhat-plugin';
 import { mine } from '@nomicfoundation/hardhat-network-helpers';
@@ -7,14 +8,14 @@ import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleTokenVotes';
 const symbol = 'CFT';
-const uri = 'https://example.com/metadata';
+const decimals = 6;
 
 describe('ERC7984Votes', function () {
   beforeEach(async function () {
     const accounts = await ethers.getSigners();
     const [holder, recipient, operator] = accounts;
 
-    const token = await ethers.deployContract('$ERC7984VotesMock', [name, symbol, uri]);
+    const token = await ethers.deployContract('$ERC7984VotesMock', [name, symbol]);
 
     this.accounts = accounts.slice(3);
     this.holder = holder;
@@ -184,7 +185,12 @@ describe('ERC7984Votes', function () {
 
       // Burn total balance
       const amountToBurn = await this.token.confidentialBalanceOf(this.holder);
-      await this.token['$_burn(address,bytes32)'](this.holder, amountToBurn);
+      await this.token['$_burn(address,address,bytes32,bytes32)'](
+        this.holder,
+        this.holder,
+        amountToBurn,
+        ethers.ZeroHash,
+      );
       const afterBurnBlock = await ethers.provider.getBlockNumber();
       await mine();
 
@@ -285,4 +291,6 @@ describe('ERC7984Votes', function () {
       await expect(this.token.CLOCK_MODE()).to.be.revertedWithCustomError(this.token, 'ERC6372InconsistentClock');
     });
   });
+
+  shouldBehaveLikeERC7984(name, symbol, decimals);
 });

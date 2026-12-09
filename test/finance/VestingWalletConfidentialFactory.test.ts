@@ -9,7 +9,6 @@ import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
 const symbol = 'CFT';
-const uri = 'https://example.com/metadata';
 const startTimestamp = 9876543210;
 const duration = 1234;
 const cliff = 10;
@@ -20,7 +19,7 @@ describe('VestingWalletCliffExecutorConfidentialFactory', function () {
   beforeEach(async function () {
     const [holder, recipient, recipient2, operator, executor, ...accounts] = await ethers.getSigners();
 
-    const token = (await ethers.deployContract('$ERC7984Mock', [name, symbol, uri])) as any as $ERC7984Mock;
+    const token = (await ethers.deployContract('$ERC7984Mock', [name, symbol])) as any as $ERC7984Mock;
 
     const encryptedInput = await fhevm
       .createEncryptedInput(await token.getAddress(), holder.address)
@@ -139,22 +138,22 @@ describe('VestingWalletCliffExecutorConfidentialFactory', function () {
       encryptedInput.inputProof,
     );
 
-    expect(vestingCreationTx)
+    await expect(vestingCreationTx)
       .to.emit(this.factory, 'VestingWalletConfidentialFunded')
-      .withArgs(vestingWalletAddress1, this.recipient, this.token.target, anyValue, initArgs1)
+      .withArgs(vestingWalletAddress1, this.token.target, anyValue, initArgs1)
       .to.emit(this.token, 'ConfidentialTransfer')
-      .withArgs(this.holder, vestingWalletAddress2, anyValue)
+      .withArgs(this.holder, vestingWalletAddress1, anyValue, ethers.ZeroHash)
       .to.emit(this.factory, 'VestingWalletConfidentialFunded')
-      .withArgs(vestingWalletAddress2, this.recipient2, this.token.target, anyValue, initArgs2)
+      .withArgs(vestingWalletAddress2, this.token.target, anyValue, initArgs2)
       .to.emit(this.token, 'ConfidentialTransfer')
-      .withArgs(this.holder, vestingWalletAddress2, anyValue);
+      .withArgs(this.holder, vestingWalletAddress2, anyValue, ethers.ZeroHash);
 
     const transferEvents = await vestingCreationTx
       .wait()
       .then(tx => tx!.logs.filter(log => log.address === this.token.target));
 
-    const vestingWallet1TransferAmount = transferEvents[0].topics[3];
-    const vestingWallet2TransferAmount = transferEvents[1].topics[3];
+    const vestingWallet1TransferAmount = this.token.interface.parseLog(transferEvents[0])!.args.amount;
+    const vestingWallet2TransferAmount = this.token.interface.parseLog(transferEvents[1])!.args.amount;
     expect(
       await fhevm.userDecryptEuint(FhevmType.euint64, vestingWallet1TransferAmount, this.token.target, this.holder),
     ).to.equal(amount1);
@@ -280,16 +279,7 @@ describe('VestingWalletCliffExecutorConfidentialFactory', function () {
     await this.factory.createVestingWalletConfidential(initArgs);
 
     await time.increaseTo(startTimestamp + duration / 2);
-    await vestingWallet.release(this.token);
-
-    await expect(
-      fhevm.userDecryptEuint(
-        FhevmType.euint64,
-        await this.token.confidentialBalanceOf(this.recipient),
-        this.token.target,
-        this.recipient,
-      ),
-    ).to.eventually.eq(50);
+    await expect(vestingWallet.release(this.token)).to.changeConfidentialBalance(this.token, this.recipient, 50);
   });
 });
 
