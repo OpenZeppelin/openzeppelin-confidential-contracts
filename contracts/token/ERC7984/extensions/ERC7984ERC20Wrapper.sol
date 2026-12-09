@@ -39,6 +39,19 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
 
     mapping(bytes32 unwrapRequestId => UnwrapRequest unwrapRequest) private _unwrapRequests;
 
+    /**
+     * @dev Per-holder amount that was paid for (i.e. the underlying was pulled into the wrapper) but that {_mint}
+     * did not actually mint because doing so would have exceeded the {maxTotalSupply}. These amounts are not reflected
+     * in {confidentialBalanceOf} (they can be read with {unmintedAmountOf}) but remain redeemable by the holder through
+     * {unwrap}, which consumes them before burning any confidential balance. See {_mintOrIncreaseUnmintedAmount} and
+     * {_burnOrDecreaseUnmintedAmount} for details.
+     *
+     * NOTE: With the default {_checkConfidentialTotalSupply}, wrapping reverts on overflow, so no unminted amount is
+     * ever recorded. This bookkeeping only becomes relevant for derived contracts whose overflow handling lets {_mint}
+     * silently cap the minted amount instead of reverting.
+     */
+    mapping(address holder => euint64 amount) private _unmintedAmounts;
+
     error InvalidUnwrapRequest(bytes32 unwrapRequestId);
     error ERC7984TotalSupplyOverflow();
     error ERC7984InvalidTransferReceivedData();
@@ -201,6 +214,16 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     }
 
     /**
+     * @dev Returns the encrypted amount that `holder` paid for but that was not minted because {_update} capped the
+     * confidential total supply. This amount is redeemable through {unwrap}. See {_unmintedAmounts}.
+     *
+     * NOTE: Returns an uninitialized handle (decrypting to 0) for a `holder` that never had an unminted amount recorded.
+     */
+    function unmintedAmountOf(address holder) public view virtual returns (euint64) {
+        return _unmintedAmounts[holder];
+    }
+
+    /**
      * @dev This function must revert if the new {confidentialTotalSupply} is invalid (overflow occurred).
      *
      * NOTE: Overflow can be detected here since the wrapper holdings are non-confidential. In other cases, it may be impossible
@@ -211,6 +234,58 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         if (inferredTotalSupply() > maxTotalSupply()) {
             revert ERC7984TotalSupplyOverflow();
         }
+    }
+
+    /**
+     * @dev Mints up to `amount` confidential tokens to `to` and records any shortfall as an unminted amount. Returns
+     * the amount actually minted.
+     *
+     * When {_mint} caps the minted amount (because minting the full `amount` would exceed {maxTotalSupply}), the
+     * difference is added to the unminted balance of `to`, so the underlying tokens already pulled into the wrapper
+     * remain redeemable through {unwrap}. See {_unmintedAmounts}.
+     */
+    function _mintOrIncreaseUnmintedAmount(
+        address operator,
+        address to,
+        euint64 amount
+    ) internal virtual returns (euint64) {
+        // mint
+        euint64 mintedAmount = _mint(operator, to, amount, bytes32(0));
+
+        // missing
+        euint64 missingAmount = FHE.sub(amount, mintedAmount);
+
+        // update unminted amount
+        euint64 current = _unmintedAmounts[to];
+        euint64 newUnmintedAmount = FHE.add(current, missingAmount);
+        _unmintedAmounts[to] = newUnmintedAmount;
+        FHE.allowThis(newUnmintedAmount);
+        FHE.allow(newUnmintedAmount, to);
+
+        return mintedAmount;
+    }
+
+    /**
+     * @dev Redeems up to `amount` from `from`, consuming the unminted balance first and burning the remainder from the
+     * confidential balance. Returns the total amount redeemed (consumed plus burned).
+     *
+     * Consuming the unminted balance first ensures the underlying tokens that were pulled in but never minted (see
+     * {_unmintedAmounts}) are released before any confidential balance is burned.
+     */
+    function _burnOrDecreaseUnmintedAmount(
+        address operator,
+        address from,
+        euint64 amount
+    ) internal virtual returns (euint64) {
+        euint64 current = _unmintedAmounts[from];
+        euint64 consumedAmount = FHE.min(current, amount);
+        euint64 newUnmintedAmount = FHE.sub(current, consumedAmount);
+        _unmintedAmounts[from] = newUnmintedAmount;
+        FHE.allowThis(newUnmintedAmount);
+        FHE.allow(newUnmintedAmount, from);
+
+        euint64 burnedAmount = _burn(operator, from, FHE.sub(amount, consumedAmount), bytes32(0));
+        return FHE.add(consumedAmount, burnedAmount);
     }
 
     /// @inheritdoc ERC7984
@@ -257,7 +332,11 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * wrap (`msg.sender` for {wrap}, the ERC-1363 `operator` for {onTransferReceived}).
      */
     function _wrap(address operator, address to, uint256 amount) internal virtual returns (euint64) {
-        euint64 wrappedAmountSent = _mint(operator, to, FHE.asEuint64(SafeCast.toUint64(amount / rate())), bytes32(0));
+        euint64 wrappedAmountSent = _mintOrIncreaseUnmintedAmount(
+            operator,
+            to,
+            FHE.asEuint64(SafeCast.toUint64(amount / rate()))
+        );
         emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
 
         return wrappedAmountSent;
@@ -279,8 +358,8 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     ) internal virtual returns (bytes32) {
         require(to != address(0), ERC7984InvalidReceiver(to));
 
-        // try to burn, see how much we actually got
-        euint64 unwrapAmount_ = _burn(operator, from, amount, bytes32(0));
+        // Consume from unminted amounts first, then burn the rest, and see how much we actually got
+        euint64 unwrapAmount_ = _burnOrDecreaseUnmintedAmount(operator, from, amount);
         FHE.makePubliclyDecryptable(unwrapAmount_);
 
         assert(unwrapRequester(euint64.unwrap(unwrapAmount_)) == address(0));
