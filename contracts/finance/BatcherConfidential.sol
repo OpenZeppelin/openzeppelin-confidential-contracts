@@ -73,6 +73,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     IERC7984ERC20Wrapper private immutable _fromToken;
     IERC7984ERC20Wrapper private immutable _toToken;
     mapping(uint256 => Batch) private _batches;
+    mapping(address => euint64) private _pendingRefunds;
     uint256 private _currentBatchId;
 
     /// @dev Emitted when a batch with id `batchId` is dispatched via {dispatchBatch}.
@@ -92,6 +93,9 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
 
     /// @dev Emitted when an `account` quits a batch with id `batchId`, sending `amount` to `recipient`.
     event Quit(uint256 indexed batchId, address indexed account, address indexed recipient, euint64 amount);
+
+    /// @dev Emitted when an `account` claims their pending refund, sending `amount` to `recipient`.
+    event RefundClaimed(address indexed account, address indexed recipient, euint64 amount);
 
     /// @dev The `batchId` does not exist. Batch IDs start at 1 and must be less than or equal to {currentBatchId}.
     error BatchNonexistent(uint256 batchId);
@@ -167,6 +171,15 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
      */
     function quit(uint256 batchId, address recipient) public virtual nonReentrant returns (euint64) {
         return _quit(batchId, msg.sender, recipient);
+    }
+
+    /**
+     * @dev Claim the caller's {pendingRefund}, sending it to `recipient`.
+     *
+     * If the {fromToken} transfer returns 0, no amount is deducted and the caller can retry with another recipient.
+     */
+    function claimRefund(address recipient) public virtual nonReentrant returns (euint64) {
+        return _claimRefund(msg.sender, recipient);
     }
 
     /**
@@ -273,8 +286,8 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
      *
      * Deposit {fromToken} into the current batch.
      *
-     * If the deposit cannot be joined (i.e. the batch's total deposits would overflow), the received amount is sent
-     * back to `from`.
+     * If the deposit cannot be joined (i.e. the batch's total deposits would overflow), the received amount is added
+     * to the {pendingRefund} of `from`, which can be claimed with {claimRefund}.
      *
      * NOTE: See {_claim} to understand how the {toToken} amount is calculated. Claim amounts are rounded down. Small
      * deposits may be rounded down to 0 if the exchange rate is less than 1:1.
@@ -287,10 +300,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     ) external returns (bytes4) {
         require(msg.sender == address(fromToken()), Unauthorized());
         (, euint64 joinedAmount) = _join(from, amount);
-
-        euint64 refund = FHE.sub(amount, joinedAmount);
-        FHE.allowTransient(refund, msg.sender);
-        fromToken().confidentialTransfer(from, refund.toExternal(), hex"");
+        _increasePendingRefund(from, FHE.sub(amount, joinedAmount));
 
         return IERC7984Receiver.onConfidentialTransferReceived.selector;
     }
@@ -323,6 +333,11 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     /// @dev The deposits made by `account` in batch with id `batchId`.
     function deposits(uint256 batchId, address account) public view virtual returns (euint64) {
         return _batches[batchId].deposits[account];
+    }
+
+    /// @dev The amount of {fromToken} received from `account` that could not be joined to a batch. See {claimRefund}.
+    function pendingRefund(address account) public view virtual returns (euint64) {
+        return _pendingRefunds[account];
     }
 
     /// @dev The exchange rate set for batch with id `batchId`.
@@ -424,6 +439,44 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         emit Quit(batchId, account, recipient, sent);
 
         return sent;
+    }
+
+    /**
+     * @dev Claims the {pendingRefund} of `account`, sending it to `recipient`.
+     *
+     * IMPORTANT: This function is not protected against reentrancy. External functions built on top of it
+     * must be marked `nonReentrant`, as {claimRefund} is.
+     */
+    function _claimRefund(address account, address recipient) internal virtual returns (euint64) {
+        euint64 pendingRefund_ = pendingRefund(account);
+
+        FHE.allowTransient(pendingRefund_, address(fromToken()));
+        euint64 sent = fromToken().confidentialTransfer(recipient, pendingRefund_.toExternal(), hex"");
+        euint64 newPendingRefund = FHE.sub(pendingRefund_, sent);
+
+        FHE.allowThis(newPendingRefund);
+        FHE.allow(newPendingRefund, account);
+        FHE.allow(sent, account);
+
+        _pendingRefunds[account] = newPendingRefund;
+
+        emit RefundClaimed(account, recipient, sent);
+
+        return sent;
+    }
+
+    /**
+     * @dev Adds `amount` to the {pendingRefund} of `account`. Used to track {fromToken} received from `account`
+     * that could not be joined to a batch.
+     */
+    function _increasePendingRefund(address account, euint64 amount) internal virtual {
+        // Cannot overflow: pending refunds are held by the batcher and bounded by the {fromToken} total supply.
+        euint64 newPendingRefund = FHE.add(pendingRefund(account), amount);
+
+        FHE.allowThis(newPendingRefund);
+        FHE.allow(newPendingRefund, account);
+
+        _pendingRefunds[account] = newPendingRefund;
     }
 
     /**

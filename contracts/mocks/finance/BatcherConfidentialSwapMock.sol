@@ -51,13 +51,14 @@ abstract contract BatcherConfidentialSwapMock is ZamaEthereumConfig, BatcherConf
         );
 
         (, euint64 joinedAmount) = _join(msg.sender, transferred);
-        euint64 refundAmount = FHE.sub(transferred, joinedAmount);
-
-        FHE.allowTransient(refundAmount, address(fromToken()));
-
-        fromToken().confidentialTransfer(msg.sender, refundAmount.toExternal(), hex"");
+        _increasePendingRefund(msg.sender, FHE.sub(transferred, joinedAmount));
 
         return joinedAmount;
+    }
+
+    /// @dev Join the current batch on behalf of `to` without transferring any tokens in.
+    function joinUnbacked(address to, uint64 amount) public {
+        _join(to, FHE.asEuint64(amount));
     }
 
     function join(uint64 amount) public {
