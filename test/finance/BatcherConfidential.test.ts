@@ -295,6 +295,22 @@ describe('BatcherConfidential', function () {
         ).to.eventually.eq(1000);
       });
 
+      it('should accumulate pending refunds across deposits', async function () {
+        await this.batcher.joinUnbacked(this.recipient, 2n ** 64n - 1n);
+
+        await join(this.fromToken, this.holder, this.batcher, 1000n);
+        await join(this.fromToken, this.holder, this.batcher, 2000n);
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.batcher.pendingRefund(this.holder),
+            this.batcher,
+            this.holder,
+          ),
+        ).to.eventually.eq(3000);
+      });
+
       if (viaCallback) {
         it('must come from the token', async function () {
           await expect(
@@ -562,6 +578,15 @@ describe('BatcherConfidential', function () {
         .withArgs(this.batchId, this.holder.address, this.holder.address, anyValue);
     });
 
+    it('should not allow deposits during the transfer', async function () {
+      await this.fromToken.setReenterOnTransferFrom(this.batcher);
+
+      await expect(this.batcher.quit(this.batchId, this.holder)).to.be.revertedWithCustomError(
+        this.batcher,
+        'ReentrancyGuardReentrantCall',
+      );
+    });
+
     describe('on behalf of', function () {
       it('should send tokens to the recipient, not the caller', async function () {
         await expect(
@@ -664,6 +689,15 @@ describe('BatcherConfidential', function () {
       await expect(this.batcher.connect(this.holder).claimRefund(this.recipient))
         .to.emit(this.batcher, 'RefundClaimed')
         .withArgs(this.holder.address, this.recipient.address, anyValue);
+    });
+
+    it('should not allow deposits during the transfer', async function () {
+      await this.fromToken.setReenterOnTransferFrom(this.batcher);
+
+      await expect(this.batcher.connect(this.holder).claimRefund(this.recipient)).to.be.revertedWithCustomError(
+        this.batcher,
+        'ReentrancyGuardReentrantCall',
+      );
     });
 
     it('should allow the account to decrypt the amount sent', async function () {

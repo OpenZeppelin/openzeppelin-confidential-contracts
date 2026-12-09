@@ -297,7 +297,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         address from,
         euint64 amount,
         bytes calldata
-    ) external returns (bytes4) {
+    ) external nonReentrant returns (bytes4) {
         require(msg.sender == address(fromToken()), Unauthorized());
         (, euint64 joinedAmount) = _join(from, amount);
         _increasePendingRefund(from, FHE.sub(amount, joinedAmount));
