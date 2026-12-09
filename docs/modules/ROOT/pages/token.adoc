@@ -113,6 +113,8 @@ function wrap(address to, uint256 amount) public virtual override returns (euint
 
 The `ERC20` token is simply transferred in, which would revert on failure. We then mint the correct amount of the ERC-7984 by calling the internal `_mint` function with `msg.sender` as the `operator`.
 
+IMPORTANT: Like any confidential transfer, `_mint` does not revert on failure. It returns the amount that was actually minted, which may be lower than requested: for example `0` if the total supply would overflow, or if a pre-transfer hook of xref:api:token.adoc#ERC7984Hooked[`++ERC7984Hooked++`] rejects the mint. The wrapper must process the returned amount, for example by sending the difference in underlying tokens back to the sender. Otherwise, underlying tokens are locked in the wrapper with nothing minted in return.
+
 ==== Swap ERC-7984 to ERC-7984
 
 Swapping from a confidential ERC-7984 to another confidential ERC-7984 is a bit more complex although quite simple given the usage of the `FHE` library. For the sake of the example, we will swap from `fromToken` to `toToken` with a 1:1 exchange rate.
