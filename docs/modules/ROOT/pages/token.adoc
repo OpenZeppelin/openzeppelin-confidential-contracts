@@ -32,7 +32,7 @@ const expirationTimestamp = Math.round(Date.now()) + 60 * 60 * 24; // Now + 24 h
 await tokenContract.connect(alice).setOperator(bob, expirationTimestamp);
 ```
 
-NOTE: Operators do not have allowance to reencrypt/decrypt balance handles for other addresses. This means that operators cannot transfer full balances and can only know success after a transaction (by decrypting the transferred amount).
+NOTE: Operators do not have allowance to reencrypt/decrypt balance handles for other addresses. This means that operators cannot transfer full balances. Operators only receive a transient allowance for the transferred amount: a contract operator can use it to check the result within the same transaction, but an EOA operator cannot decrypt it afterwards.
 
 WARNING: Setting an operator for any amount of time allows the operator to _**take all of your tokens**_. Carefully vet all potential operators before giving operator approval.
 
