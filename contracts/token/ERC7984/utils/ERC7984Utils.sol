@@ -11,9 +11,9 @@ import {ERC7984} from "../ERC7984.sol";
 /// @dev Library that provides common {ERC7984} utility functions.
 library ERC7984Utils {
     /**
-     * @dev Performs an acceptance check for the provided `operator` by calling
-     * {IERC7984Receiver-onConfidentialTransferReceived} on the `to` address. The `operator` is generally the address
-     * that initiated the token transfer (i.e. `msg.sender`).
+     * @dev Performs an acceptance check on the `to` address by calling
+     * {IERC7984Receiver-onConfidentialTransferReceived} for a transfer of `amount` from `from` to `to`
+     * initiated by `operator`.
      *
      * The acceptance call is not executed and treated as a no-op if the target address doesn't contain code (i.e. an
      * EOA). Otherwise, the recipient must implement {IERC7984Receiver-onConfidentialTransferReceived} and return the
