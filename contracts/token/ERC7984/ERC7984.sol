@@ -142,9 +142,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes32 memo
     ) public virtual returns (euint64) {
         require(isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        euint64 transferred = _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
-        FHE.allowTransient(transferred, msg.sender);
-        return transferred;
+        return _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
     }
 
     /// @inheritdoc IERC7984
