@@ -98,8 +98,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev See {IERC7984-setOperator}. Operators are given a transient ACL allowance for the transferred amount of
-     * transfers they initiate. It can be used within the same transaction (e.g. by a contract operator), but does not
-     * allow the operator to decrypt the amount afterwards.
+     * transfers they initiate.
      */
     function setOperator(address operator, uint48 until) public virtual {
         _setOperator(msg.sender, operator, until);
@@ -290,7 +289,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * the acceptance magic value. Otherwise, the transfer reverts. See {ERC7984Utils-checkOnTransferReceived}.
      *
      * `from` and `to` receive persistent FHE allowances for the returned `transferred` amount, and `operator` receives
-     * a transient one if it differs from `from` (see {_update-address-address-address-euint64-bytes32-bool}).
+     * a transient one if it differs from `from`.
      */
     function _transferAndCall(
         address operator,
@@ -331,9 +330,6 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * authorization, or the account that triggered a mint, burn, wrap or unwrap. It is not authenticated here and is
      * informational for extensions (e.g. screening or hooks). If it differs from `from`, the base implementation gives
      * it a transient FHE allowance for `transferred`.
-     *
-     * WARNING: A contract holding a transient allowance can persist it with `FHE.allow`. Only pass an `operator` that
-     * may learn the transferred amount.
      *
      * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
      */
