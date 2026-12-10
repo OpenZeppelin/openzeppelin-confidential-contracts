@@ -181,15 +181,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes calldata inputProof,
         bytes32 memo
     ) public virtual returns (euint64) {
-        require(to != address(0), ERC7984InvalidReceiver(address(0)));
-        euint64 transferred = _spendAsOperator(
-            msg.sender,
-            from,
-            to,
-            FHE.fromExternal(encryptedAmount, inputProof),
-            memo
-        );
-        return transferred;
+        return _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
     }
 
     /// @inheritdoc IERC7984
@@ -303,51 +295,11 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     }
 
     /**
-     * @dev Moves up to `amount` from `from` to `to` on behalf of `from`, or burns it if `to` is the zero address.
-     * `operator` is the account that initiated the move: it must be an operator of `from` (see {isOperator}) and is
-     * forwarded to {_update}. Returns the amount actually moved.
-     *
-     * If the operator is limited, `amount` is only moved if it fits in the remaining allowance (otherwise nothing is
-     * moved), and the allowance is reduced by the amount actually moved. It is reduced in storage before the tokens
-     * move, so that a spend reentering from an external call made during the move (e.g. an {ERC7984Hooked} module)
-     * sees what is left and cannot use the same allowance twice. The part that was not moved (holder balance too low,
-     * or amount reduced by an extension) is then given back, and the final allowance is granted to `from` and
-     * `operator`. Unlimited operators (as reported by {isOperator}, including any override of it) skip all of this.
-     *
-     * NOTE: The allowance is final when this function returns, so any receiver callback must run after it.
-     */
-    function _spendAsOperator(
-        address operator,
-        address from,
-        address to,
-        euint64 amount,
-        bytes32 memo
-    ) internal virtual returns (euint64 transferred) {
-        require(from != address(0), ERC7984InvalidSender(address(0)));
-        (bool success, euint64 limit) = isOperator(from, operator);
-        require(success, ERC7984UnauthorizedSpender(from, operator));
-
-        if (euint64.unwrap(limit) == UNLIMITED_OPERATOR) {
-            transferred = _update(operator, from, to, amount, memo);
-        } else {
-            OperatorDetails storage details = _operators[from][operator];
-            euint64 consumed = FHE.select(FHE.le(amount, limit), amount, FHE.asEuint64(0));
-            details.limit = FHE.sub(limit, consumed);
-
-            transferred = _update(operator, from, to, consumed, memo);
-
-            // Read the allowance again, so that the leftovers of a spend that reentered during the move are preserved.
-            euint64 newLimit = FHE.add(details.limit, FHE.sub(consumed, transferred));
-            details.limit = newLimit;
-            FHE.allowThis(newLimit);
-            FHE.allow(newLimit, from);
-            FHE.allow(newLimit, operator);
-        }
-    }
-
-    /**
      * @dev Mints `amount` to `to`. `operator` is the account that initiated the mint (e.g. `msg.sender`, or the signer
      * of an authorization) and is forwarded to {_update}.
+     *
+     * NOTE: `_mint` does not validate that `operator` is allowed to mint tokens. This should only be exposed in
+     * permissioned or validated contexts.
      */
     function _mint(address operator, address to, euint64 amount, bytes32 memo) internal returns (euint64 transferred) {
         require(to != address(0), ERC7984InvalidReceiver(address(0)));
@@ -356,10 +308,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Burns `amount` from `from`. `operator` is the account that initiated the burn and is forwarded to
-     * {_update}.
-     *
-     * WARNING: This function does not check that `operator` is authorized to burn funds of `from`, and does not consume
-     * its operator limit. To burn on behalf of `from`, use {_spendAsOperator} with `to` set to the zero address instead.
+     * {_update}, which checks that it is authorized to burn `from`'s funds.
      */
     function _burn(
         address operator,
@@ -373,11 +322,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Transfers `amount` from `from` to `to`. `operator` is the account that initiated the transfer and is
-     * forwarded to {_update}.
-     *
-     * WARNING: This function does not check that `operator` is authorized to move funds of `from`, and does not consume
-     * its operator limit. To transfer on behalf of `from`, use {_spendAsOperator} instead: checking {isOperator} before
-     * calling this function ignores the limit.
+     * forwarded to {_update}, which checks that it is authorized to move `from`'s funds.
      */
     function _transfer(
         address operator,
@@ -394,9 +339,29 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /**
      * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
      *
-     * `operator` is the account that initiated the update: the holder itself, an approved operator, the signer of an
-     * authorization, or the account that triggered a mint, burn, wrap or unwrap. It is not authenticated here and is
-     * informational for extensions (e.g. screening or hooks). The base implementation ignores it.
+     * `operator` is the account that initiated the update. Authorization and operator limits are enforced here, so
+     * callers do not need to check them. `operator` must be an operator of `from` (see {isOperator}) unless:
+     *
+     * * `from` is the zero address (mint)
+     * * `operator` is `from` (the holder acting on its own tokens)
+     * * `operator` is the zero address, in which case no authorization is checked
+     *
+     * When `operator` is checked, the result depends on its limit:
+     *
+     * * Unlimited operators (as reported by {isOperator}) can move any amount, and no
+     *   allowance is tracked.
+     * * Limited operators only move `amount` if it fits in their remaining allowance (otherwise nothing is moved). The
+     *   allowance is then reduced by the amount actually moved, and access to the new allowance is granted to `from`
+     *   and `operator`.
+     *
+     * If `operator` is not `from`, it is given transient access to `transferred`.
+     *
+     * WARNING: Passing `address(0)` as `operator` bypasses authorization. Only do so in privileged flows (e.g. an
+     * admin burn) where the caller has already been authorized.
+     *
+     * NOTE: Overrides that reduce `amount` before calling `super._update` reduce the amount taken from the operator
+     * allowance accordingly. The allowance is final when the base implementation returns, so any receiver callback must
+     * run after it.
      *
      * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
      */
@@ -407,6 +372,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         euint64 amount,
         bytes32 memo
     ) internal virtual returns (euint64 transferred) {
+        euint64 limit = euint64.wrap(UNLIMITED_OPERATOR);
         ebool success;
         euint64 ptr;
 
@@ -415,6 +381,15 @@ abstract contract ERC7984 is IERC7984, ERC165 {
             FHE.allowThis(ptr);
             _totalSupply = ptr;
         } else {
+            if (operator != address(0) && operator != from) {
+                bool isOperator_;
+                (isOperator_, limit) = isOperator(from, operator);
+                require(isOperator_, ERC7984UnauthorizedSpender(from, operator));
+                if (euint64.unwrap(limit) != UNLIMITED_OPERATOR) {
+                    amount = FHE.select(FHE.le(amount, limit), amount, FHE.asEuint64(0));
+                }
+            }
+
             euint64 fromBalance = _balances[from];
             (success, ptr) = FHESafeMath.tryDecrease(fromBalance, amount);
             FHE.allowThis(ptr);
@@ -437,8 +412,17 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
         if (from != address(0)) FHE.allow(transferred, from);
         if (to != address(0)) FHE.allow(transferred, to);
-        if (operator != from) FHE.allowTransient(transferred, operator);
+        if (operator != address(0) && operator != from) FHE.allowTransient(transferred, operator);
         FHE.allowThis(transferred);
+
+        if (euint64.unwrap(limit) != UNLIMITED_OPERATOR) {
+            ptr = FHE.sub(limit, transferred);
+            _operators[from][operator].limit = ptr;
+            FHE.allowThis(ptr);
+            FHE.allow(ptr, from);
+            FHE.allow(ptr, operator);
+        }
+
         emit ConfidentialTransfer(from, to, transferred, memo);
     }
 }

@@ -194,7 +194,7 @@ describe('ERC7984Hooked', function () {
     });
 
     // The module, as the operator, spends `amount`, then `reentrantAmount` again from within one of its hooks, which
-    // run while the outer spend is still moving the tokens.
+    // run before the outer spend reads the operator limit (pre) or after it settles it (post).
     for (const hook of ['preTransfer', 'postTransfer']) {
       describe(`reentering from ${hook}`, function () {
         for (const { limit, amount, reentrantAmount, moved, remaining } of [

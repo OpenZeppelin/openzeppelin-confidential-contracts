@@ -84,7 +84,7 @@ contract ERC7984Mock is ERC7984, ZamaEthereumConfig {
     }
 
     function $_burn(address from, uint64 amount) public returns (euint64 transferred) {
-        return _burn(msg.sender, from, FHE.asEuint64(amount), bytes32(0));
+        return _burn(address(0), from, FHE.asEuint64(amount), bytes32(0));
     }
 
     function $_burn(
@@ -92,7 +92,7 @@ contract ERC7984Mock is ERC7984, ZamaEthereumConfig {
         externalEuint64 encryptedAmount,
         bytes calldata inputProof
     ) public returns (euint64 transferred) {
-        return _burn(msg.sender, from, FHE.fromExternal(encryptedAmount, inputProof), bytes32(0));
+        return _burn(address(0), from, FHE.fromExternal(encryptedAmount, inputProof), bytes32(0));
     }
 
     function $_update(

@@ -8,8 +8,9 @@ import {ERC7984HookModule} from "../../../../token/ERC7984/utils/ERC7984HookModu
 
 /**
  * @dev Hook module that is also an operator, and spends from `holder` again, as the same operator, from within the
- * pre or post transfer hook of its own spend. Both hooks run during the move, before the outer spend settles the
- * operator limit. It reenters once per {spend}, and not from the hooks of other transfers (e.g. mints).
+ * pre or post transfer hook of its own spend. The pre transfer hook runs before the outer spend reads the operator
+ * limit, and the post transfer hook after it settles it. It reenters once per {spend}, and not from the hooks of other
+ * transfers (e.g. mints).
  */
 contract ERC7984ReentrantHookModuleMock is ERC7984HookModule, ZamaEthereumConfig {
     externalEuint64 private _reentrantAmount;

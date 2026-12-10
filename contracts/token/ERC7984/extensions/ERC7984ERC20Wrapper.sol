@@ -276,7 +276,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         require(to != address(0), ERC7984InvalidReceiver(to));
 
         // try to burn on behalf of `from`, see how much we actually got
-        euint64 unwrapAmount_ = _spendAsOperator(operator, from, address(0), amount, bytes32(0));
+        euint64 unwrapAmount_ = _burn(operator, from, amount, bytes32(0));
         FHE.makePubliclyDecryptable(unwrapAmount_);
 
         assert(unwrapRequester(euint64.unwrap(unwrapAmount_)) == address(0));
