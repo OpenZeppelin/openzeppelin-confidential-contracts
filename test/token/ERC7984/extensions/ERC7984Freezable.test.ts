@@ -157,19 +157,24 @@ describe('ERC7984Freezable', function () {
     await expect(tx).to.changeConfidentialBalances(this.token, [this.recipient, this.anyone], [0, 0]);
   });
 
-  it('refund bypasses restrictions applied during callback', async function () {
-    const receiver = await ethers.deployContract('ERC7984ReceiverMutatorMock');
-    await this.token.connect(this.holder)['$_mint(address,uint64)'](this.holder.address, 1000);
+  it('forced update bypasses the unfrozen balance check', async function () {
+    await this.token['$_mint(address,uint64)'](this.recipient.address, 1000);
+    const encryptedInput = await fhevm
+      .createEncryptedInput(await this.token.getAddress(), this.freezer.address)
+      .add64(1000)
+      .encrypt();
+    await this.token
+      .connect(this.freezer)
+      ['$_setConfidentialFrozen(address,bytes32,bytes)'](
+        this.recipient.address,
+        encryptedInput.handles[0],
+        encryptedInput.inputProof,
+      );
 
     await expect(
-      this.token
-        .connect(this.holder)
-        ['confidentialTransferAndCall(address,uint64,bytes)'](
-          receiver,
-          400,
-          ethers.AbiCoder.defaultAbiCoder().encode(['uint8', 'address'], [1, ethers.ZeroAddress]),
-        ),
-    ).to.changeConfidentialBalance(this.token, this.holder, 0);
+      this.token['$_update(address,address,uint64,bool)'](this.recipient, this.anyone, 400, true),
+    ).to.changeConfidentialBalances(this.token, [this.recipient, this.anyone], [-400, 400]);
   });
+
   shouldBehaveLikeERC7984(name, symbol, decimals);
 });

@@ -97,8 +97,8 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     }
 
     /**
-     * @dev See {IERC7984-setOperator}. Operators are given ACL allowance (ability to decrypt) for the transferred amount
-     * of transfers they initiate.
+     * @dev See {IERC7984-setOperator}. Operators are given a transient ACL allowance for the transferred amount of
+     * transfers they initiate.
      */
     function setOperator(address operator, uint48 until) public virtual {
         _setOperator(msg.sender, operator, until);
@@ -142,9 +142,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes32 memo
     ) public virtual returns (euint64) {
         require(isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        euint64 transferred = _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
-        FHE.allowTransient(transferred, msg.sender);
-        return transferred;
+        return _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
     }
 
     /// @inheritdoc IERC7984
@@ -287,22 +285,11 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * function on the recipient. `operator` is the account that initiated the transfer: it is forwarded to
      * {_update-address-address-address-euint64-bytes32-bool} and passed as `operator` to the recipient callback.
      *
-     * The token contract initiates a second transfer refunding the tokens from the recipient to the sender--the
-     * amount is 0 if the callback succeeds, otherwise the amount is the amount that was transferred. The refund
-     * uses the recipient `to` as its `operator`: the recipient's callback decides the refund and the tokens leave
-     * its balance.
+     * If the recipient is a contract, it must implement {IERC7984Receiver-onConfidentialTransferReceived} and return
+     * the acceptance magic value. Otherwise, the transfer reverts. See {ERC7984Utils-checkOnTransferReceived}.
      *
-     * The returned `transferred` amount is a fresh ciphertext computed as `sent - refund`
-     * and `msg.sender` only receives a transient FHE allowance for it. This value is generally
-     * intended to be processed only in the same transaction. Event observers see `sent` and `refund` individually.
-     *
-     * WARNING: The refund triggered when {IERC7984Receiver-onConfidentialTransferReceived} returns an encrypted
-     * false is best-effort only. A receiver that transfers, burns, or otherwise reduces its balance during
-     * the hook can still return false, in which case the refund transfers zero tokens. The sender's tokens
-     * end up with the recipient rather than being refunded.
-     *
-     * Refunds set `bypassRestrictions` to true so extensions can identify and skip additional transfer restrictions.
-     * Extensions that ignore the `bypassRestrictions` flag may still cause a refund to fail.
+     * `from` and `to` receive persistent FHE allowances for the returned `transferred` amount, and `operator` receives
+     * a transient one if it differs from `from`.
      */
     function _transferAndCall(
         address operator,
@@ -312,16 +299,8 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes calldata data,
         bytes32 memo
     ) internal returns (euint64 transferred) {
-        // Try to transfer amount + replace input with actually transferred amount.
-        euint64 sent = _transfer(operator, from, to, amount, memo);
-
-        // Perform callback
-        ebool success = ERC7984Utils.checkOnTransferReceived(operator, from, to, sent, data);
-
-        // Try to refund if callback fails
-        euint64 refund = _update(to, to, from, FHE.select(success, FHE.asEuint64(0), sent), bytes32(0), true); // set bypassRestrictions to true for refunds
-        transferred = FHE.sub(sent, refund);
-        FHE.allowTransient(transferred, msg.sender);
+        transferred = _transfer(operator, from, to, amount, memo);
+        ERC7984Utils.checkOnTransferReceived(operator, from, to, transferred, data);
     }
 
     /**
@@ -344,17 +323,18 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
-     * If `bypassRestrictions` is true, extensions should treat the update as a permissioned flow such as a refund or
-     * wrap and not apply any additional restrictions.
+     * If `bypassRestrictions` is true, extensions should treat the update as a permissioned flow such as a wrap and
+     * not apply any additional restrictions.
      *
      * `operator` is the account that initiated the update: the holder itself, an approved operator, the signer of an
      * authorization, or the account that triggered a mint, burn, wrap or unwrap. It is not authenticated here and is
-     * informational for extensions (e.g. screening or hooks). The base implementation ignores it.
+     * informational for extensions (e.g. screening or hooks). If it differs from `from`, the base implementation gives
+     * it a transient FHE allowance for `transferred`.
      *
      * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
      */
     function _update(
-        address /* operator */,
+        address operator,
         address from,
         address to,
         euint64 amount,
@@ -391,6 +371,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
         if (from != address(0)) FHE.allow(transferred, from);
         if (to != address(0)) FHE.allow(transferred, to);
+        if (operator != from) FHE.allowTransient(transferred, operator);
         FHE.allowThis(transferred);
         emit ConfidentialTransfer(from, to, transferred, memo);
     }
