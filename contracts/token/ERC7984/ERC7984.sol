@@ -125,7 +125,8 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev See {IERC7984-setOperator}. Operators are given ACL allowance (ability to decrypt) for the transferred amount
-     * of transfers they initiate.
+     * of transfers they initiate. For a limited operator, the holder and the operator are also given ACL allowance for
+     * the limit, which is renewed for the remaining limit after every move the operator initiates.
      */
     function setOperator(
         address operator,
@@ -307,7 +308,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Burns `amount` from `from`. `operator` is the account that initiated the burn and is forwarded to
-     * {_update}.
+     * {_update}, which checks that it is authorized to burn `from`'s funds.
      */
     function _burn(
         address operator,

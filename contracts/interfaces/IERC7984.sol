@@ -53,6 +53,10 @@ interface IERC7984 is IERC165 {
      *
      * NOTE: Passing `~bytes32(0)` as the `limit` handle sets an unlimited operator, which may transfer any amount of
      * tokens on behalf of the holder while approved.
+     *
+     * IMPORTANT: As with ERC-20 `approve`, changing the limit of an operator brings the risk that the operator may use
+     * both the old and the new limit by unfortunate transaction ordering. One possible solution to mitigate this race
+     * condition is to first revoke the operator, or set its limit to 0, and set the desired limit afterwards.
      */
     function setOperator(address operator, uint48 until, externalEuint64 limit, bytes calldata inputProof) external;
 
