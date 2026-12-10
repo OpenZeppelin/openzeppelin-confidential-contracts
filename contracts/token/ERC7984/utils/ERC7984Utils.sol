@@ -39,7 +39,7 @@ library ERC7984Utils {
                     // non-IERC7984Receiver implementer
                     revert ERC7984.ERC7984InvalidReceiver(to);
                 } else {
-                    LowLevelCall.bubbleRevert();
+                    LowLevelCall.bubbleRevert(reason);
                 }
             }
         }
