@@ -296,6 +296,9 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /**
      * @dev Mints `amount` to `to`. `operator` is the account that initiated the mint (e.g. `msg.sender`, or the signer
      * of an authorization) and is forwarded to {_update}.
+     *
+     * NOTE: `_mint` does not validate that `operator` is allowed to mint tokens. This should only be exposed in
+     * permissioned or validated contexts.
      */
     function _mint(address operator, address to, euint64 amount, bytes32 memo) internal returns (euint64 transferred) {
         require(to != address(0), ERC7984InvalidReceiver(address(0)));
@@ -318,7 +321,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev Transfers `amount` from `from` to `to`. `operator` is the account that initiated the transfer and is
-     * forwarded to {_update}, which checks that it is authorized to move funds of `from`.
+     * forwarded to {_update}, which checks that it is authorized to move `from`'s funds.
      */
     function _transfer(
         address operator,
@@ -335,13 +338,25 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /**
      * @dev Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
      *
-     * `operator` is the account that initiated the update. Unless `from` is the zero address (mint) or `operator` is
-     * `from` itself, `operator` must be an operator of `from` (see {isOperator}), and the update is done on its behalf:
+     * `operator` is the account that initiated the update. Authorization and operator limits are enforced here, so
+     * callers do not need to check them. `operator` must be an operator of `from` (see {isOperator}) unless:
      *
-     * * If the operator is limited, `amount` is only moved if it fits in the remaining allowance (otherwise nothing is
-     *   moved), and the allowance is reduced by the amount actually moved. The new allowance is granted to `from` and
-     *   `operator`.
-     * * Unlimited operators (as reported by {isOperator}, including any override of it) skip all of this.
+     * * `from` is the zero address (mint)
+     * * `operator` is `from` (the holder acting on its own tokens)
+     * * `operator` is the zero address, in which case no authorization is checked
+     *
+     * When `operator` is checked, the result depends on its limit:
+     *
+     * * Unlimited operators (as reported by {isOperator}) can move any amount, and no
+     *   allowance is tracked.
+     * * Limited operators only move `amount` if it fits in their remaining allowance (otherwise nothing is moved). The
+     *   allowance is then reduced by the amount actually moved, and access to the new allowance is granted to `from`
+     *   and `operator`.
+     *
+     * If `operator` is not `from`, it is given transient access to `transferred`.
+     *
+     * WARNING: Passing `address(0)` as `operator` bypasses authorization. Only do so in privileged flows (e.g. an
+     * admin burn) where the caller has already been authorized.
      *
      * NOTE: Overrides that reduce `amount` before calling `super._update` reduce the amount taken from the operator
      * allowance accordingly. The allowance is final when the base implementation returns, so any receiver callback must
@@ -365,7 +380,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
             FHE.allowThis(ptr);
             _totalSupply = ptr;
         } else {
-            if (operator != from) {
+            if (operator != address(0) && operator != from) {
                 bool isOperator_;
                 (isOperator_, limit) = isOperator(from, operator);
                 require(isOperator_, ERC7984UnauthorizedSpender(from, operator));
@@ -396,7 +411,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
         if (from != address(0)) FHE.allow(transferred, from);
         if (to != address(0)) FHE.allow(transferred, to);
-        if (operator != from) FHE.allowTransient(transferred, operator);
+        if (operator != address(0) && operator != from) FHE.allowTransient(transferred, operator);
         FHE.allowThis(transferred);
 
         if (euint64.unwrap(limit) != UNLIMITED_OPERATOR) {
