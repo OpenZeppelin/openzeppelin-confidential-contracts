@@ -113,21 +113,21 @@ abstract contract ERC7984Hooked is ERC7984, HandleAccessManager, IERC7984Hooked 
      * @dev See {ERC7984-_update}.
      *
      * Modified to run pre and post transfer hooks. Zero tokens are transferred if a module does not approve
-     * the transfer. Updates with `bypassRestrictions` set to true skip pre-transfer hook gating but still run
-     * post-transfer hooks. Hooks receive are passed the operator that initiated the update.
+     * the transfer. Hooks are passed the operator that initiated the update.
      */
     function _update(
         address operator,
         address from,
         address to,
         euint64 encryptedAmount,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override returns (euint64 transferred) {
-        euint64 amountToTransfer = bypassRestrictions
-            ? encryptedAmount
-            : FHE.select(_runPreTransferHooks(operator, from, to, encryptedAmount), encryptedAmount, FHE.asEuint64(0));
-        transferred = super._update(operator, from, to, amountToTransfer, memo, bypassRestrictions);
+        euint64 amountToTransfer = FHE.select(
+            _runPreTransferHooks(operator, from, to, encryptedAmount),
+            encryptedAmount,
+            FHE.asEuint64(0)
+        );
+        transferred = super._update(operator, from, to, amountToTransfer, memo);
         _runPostTransferHooks(operator, from, to, transferred);
     }
 
