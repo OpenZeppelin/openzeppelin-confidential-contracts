@@ -142,9 +142,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         bytes32 memo
     ) public virtual returns (euint64) {
         require(isOperator(from, msg.sender), ERC7984UnauthorizedSpender(from, msg.sender));
-        euint64 transferred = _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
-        FHE.allowTransient(transferred, msg.sender);
-        return transferred;
+        return _transfer(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), memo);
     }
 
     /// @inheritdoc IERC7984
@@ -302,7 +300,6 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     ) internal returns (euint64 transferred) {
         transferred = _transfer(operator, from, to, amount, memo);
         ERC7984Utils.checkOnTransferReceived(operator, from, to, transferred, data);
-        FHE.allowTransient(transferred, msg.sender);
     }
 
     /**
@@ -315,7 +312,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
      */
     function _update(
-        address /* operator */,
+        address operator,
         address from,
         address to,
         euint64 amount,
@@ -351,6 +348,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
         if (from != address(0)) FHE.allow(transferred, from);
         if (to != address(0)) FHE.allow(transferred, to);
+        if (operator != from) FHE.allowTransient(transferred, operator);
         FHE.allowThis(transferred);
         emit ConfidentialTransfer(from, to, transferred, memo);
     }
