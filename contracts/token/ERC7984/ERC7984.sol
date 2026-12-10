@@ -125,7 +125,8 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev See {IERC7984-setOperator}. Operators are given ACL allowance (ability to decrypt) for the transferred amount
-     * of transfers they initiate.
+     * of transfers they initiate. For a limited operator, the holder and the operator are also given ACL allowance for
+     * the limit, which is renewed for the remaining limit after every move the operator initiates.
      */
     function setOperator(
         address operator,
@@ -356,6 +357,9 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /**
      * @dev Burns `amount` from `from`. `operator` is the account that initiated the burn and is forwarded to
      * {_update}.
+     *
+     * WARNING: This function does not check that `operator` is authorized to burn funds of `from`, and does not consume
+     * its operator limit. To burn on behalf of `from`, use {_spendAsOperator} with `to` set to the zero address instead.
      */
     function _burn(
         address operator,
@@ -371,8 +375,9 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * @dev Transfers `amount` from `from` to `to`. `operator` is the account that initiated the transfer and is
      * forwarded to {_update}.
      *
-     * NOTE: This function does not check that `operator` is authorized to move funds of `from`. Callers are
-     * responsible for that check (see {confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32}).
+     * WARNING: This function does not check that `operator` is authorized to move funds of `from`, and does not consume
+     * its operator limit. To transfer on behalf of `from`, use {_spendAsOperator} instead: checking {isOperator} before
+     * calling this function ignores the limit.
      */
     function _transfer(
         address operator,

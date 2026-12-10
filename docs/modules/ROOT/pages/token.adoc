@@ -23,18 +23,32 @@ To transfer an existing ciphertext that the sender already has ACL permission to
 [[operator]]
 === Operator
 
-An operator is an address that has the ability to move tokens on behalf of another address by calling `transferFrom`. If Bob is an operator for Alice, Bob can move any amount of Alice's tokens at any point in time. Operators are set using an expiration timestamp--this can be thought of as a limited duration infinite approval for an `ERC20`. Below is an example of setting Bob as an operator for Alice for 24 hours.
+An operator is an address that has the ability to move tokens on behalf of another address by calling `transferFrom`. Operators are set using an expiration timestamp and an encrypted spending limit. Until the expiration, every transfer an operator initiates reduces its limit by the amount actually moved, and a transfer that exceeds the remaining limit moves nothing. The holder and the operator can both decrypt the remaining limit, which xref:api:interfaces.adoc#IERC7984-isOperator-address-address-[`++isOperator++`] returns alongside the approval status. Below is an example of setting Bob as an operator for Alice for 24 hours, with a limit of 100 tokens.
 
 ```typescript
 const alice: Wallet;
-const expirationTimestamp = Math.round(Date.now()) + 60 * 60 * 24; // Now + 24 hours
+const expirationTimestamp = Math.floor(Date.now() / 1000) + 60 * 60 * 24; // Now + 24 hours
 
-await tokenContract.connect(alice).setOperator(bob, expirationTimestamp);
+const limit = await fhevm
+  .createEncryptedInput(await tokenContract.getAddress(), alice.address)
+  .add64(100_000_000) // 100 tokens with 6 decimals
+  .encrypt();
+await tokenContract.connect(alice).setOperator(bob, expirationTimestamp, limit.handles[0], limit.inputProof);
+```
+
+Passing `~bytes32(0)` as the limit handle, with an empty input proof, sets an unlimited operator instead. If Bob is an unlimited operator for Alice, Bob can move any amount of Alice's tokens until the expiration--this can be thought of as a limited duration infinite approval for an `ERC20`.
+
+```typescript
+const UNLIMITED_OPERATOR = ethers.toBeHex(ethers.MaxUint256, 32); // ~bytes32(0)
+
+await tokenContract.connect(alice).setOperator(bob, expirationTimestamp, UNLIMITED_OPERATOR, '0x');
 ```
 
 NOTE: Operators do not have allowance to reencrypt/decrypt balance handles for other addresses. This means that operators cannot transfer full balances and can only know success after a transaction (by decrypting the transferred amount).
 
-WARNING: Setting an operator for any amount of time allows the operator to _**take all of your tokens**_. Carefully vet all potential operators before giving operator approval.
+IMPORTANT: As with ERC-20 `approve`, changing the limit of an operator brings the risk that the operator may use both the old and the new limit by unfortunate transaction ordering. To lower a limit safely, first revoke the operator, or set its limit to 0, and set the desired limit afterwards.
+
+WARNING: Setting an unlimited operator for any amount of time allows the operator to _**take all of your tokens**_, and a limited operator can take up to its limit. Carefully vet all potential operators before giving operator approval.
 
 [[callback]]
 === Callback
