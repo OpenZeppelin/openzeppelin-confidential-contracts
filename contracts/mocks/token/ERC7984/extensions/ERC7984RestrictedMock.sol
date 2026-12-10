@@ -16,9 +16,8 @@ abstract contract ERC7984RestrictedMock is ERC7984Mock, ERC7984Restricted {
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override(ERC7984Mock, ERC7984Restricted) returns (euint64) {
-        return super._update(operator, from, to, amount, memo, bypassRestrictions);
+        return super._update(operator, from, to, amount, memo);
     }
 }

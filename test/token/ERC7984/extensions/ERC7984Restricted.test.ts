@@ -108,22 +108,6 @@ describe('ERC7984Restricted', function () {
 
         await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, initialSupply);
       });
-
-      describe('forced update', function () {
-        it('bypasses sender restriction', async function () {
-          await this.token.$_blockUser(this.holder); // Sets to BLOCKED
-          await expect(
-            this.token['$_update(address,address,uint64,bool)'](this.holder, this.recipient, initialSupply, true),
-          ).to.changeConfidentialBalance(this.token, this.holder, -initialSupply);
-        });
-
-        it('bypasses recipient restriction', async function () {
-          await this.token.$_blockUser(this.recipient); // Sets to BLOCKED
-          await expect(
-            this.token['$_update(address,address,uint64,bool)'](this.holder, this.recipient, initialSupply, true),
-          ).to.changeConfidentialBalances(this.token, [this.holder, this.recipient], [-initialSupply, initialSupply]);
-        });
-      });
     });
 
     describe('transfer from', function () {

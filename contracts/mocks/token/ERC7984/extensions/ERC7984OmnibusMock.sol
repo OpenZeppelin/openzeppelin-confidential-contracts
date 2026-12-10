@@ -12,9 +12,8 @@ abstract contract ERC7984OmnibusMock is ERC7984Omnibus, ERC7984Mock {
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override(ERC7984Mock, ERC7984) returns (euint64) {
-        return super._update(operator, from, to, amount, memo, bypassRestrictions);
+        return super._update(operator, from, to, amount, memo);
     }
 }

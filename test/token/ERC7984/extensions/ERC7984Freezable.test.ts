@@ -157,24 +157,5 @@ describe('ERC7984Freezable', function () {
     await expect(tx).to.changeConfidentialBalances(this.token, [this.recipient, this.anyone], [0, 0]);
   });
 
-  it('forced update bypasses the unfrozen balance check', async function () {
-    await this.token['$_mint(address,uint64)'](this.recipient.address, 1000);
-    const encryptedInput = await fhevm
-      .createEncryptedInput(await this.token.getAddress(), this.freezer.address)
-      .add64(1000)
-      .encrypt();
-    await this.token
-      .connect(this.freezer)
-      ['$_setConfidentialFrozen(address,bytes32,bytes)'](
-        this.recipient.address,
-        encryptedInput.handles[0],
-        encryptedInput.inputProof,
-      );
-
-    await expect(
-      this.token['$_update(address,address,uint64,bool)'](this.recipient, this.anyone, 400, true),
-    ).to.changeConfidentialBalances(this.token, [this.recipient, this.anyone], [-400, 400]);
-  });
-
   shouldBehaveLikeERC7984(name, symbol, decimals);
 });
