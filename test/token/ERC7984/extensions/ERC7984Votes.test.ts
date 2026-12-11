@@ -2,13 +2,20 @@ import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 // @ts-ignore
 import { FhevmType } from '@fhevm/hardhat-plugin';
 import { mine } from '@nomicfoundation/hardhat-network-helpers';
-import { Delegation, getDomain } from '@openzeppelin/contracts/test/helpers/eip712';
+import { getDomain } from '@openzeppelin/contracts/test/helpers/eip712';
 import { expect } from 'chai';
 import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleTokenVotes';
 const symbol = 'CFT';
 const decimals = 6;
+
+const Delegation = [
+  { name: 'delegator', type: 'address' },
+  { name: 'delegatee', type: 'address' },
+  { name: 'nonce', type: 'uint256' },
+  { name: 'expiry', type: 'uint256' },
+];
 
 describe('ERC7984Votes', function () {
   beforeEach(async function () {
@@ -45,36 +52,39 @@ describe('ERC7984Votes', function () {
     describe('by sig', function () {
       for (let nonce of [0, 1]) {
         it(`with ${nonce == 0 ? 'valid' : 'invalid'} nonce`, async function () {
-          const { r, s, v } = await this.holder
-            .signTypedData(
-              this.domain,
-              { Delegation },
-              { delegatee: this.recipient.address, nonce, expiry: ethers.MaxUint256 },
-            )
-            .then(ethers.Signature.from);
+          const signature = await this.holder.signTypedData(
+            this.domain,
+            { Delegation },
+            { delegator: this.holder.address, delegatee: this.recipient.address, nonce, expiry: ethers.MaxUint256 },
+          );
 
           const tx = this.token
             .connect(this.operator)
-            .delegateBySig(this.recipient.address, nonce, ethers.MaxUint256, v, r, s);
+            .delegateBySig(this.holder, this.recipient, nonce, ethers.MaxUint256, signature);
 
           if (nonce == 1) {
             await expect(tx)
               .to.be.revertedWithCustomError(this.token, 'InvalidAccountNonce')
               .withArgs(this.holder.address, 0);
           } else {
-            await tx;
+            await expect(tx)
+              .to.emit(this.token, 'DelegateChanged')
+              .withArgs(this.holder, ethers.ZeroAddress, this.recipient);
             await expect(this.token.delegates(this.holder)).to.eventually.eq(this.recipient);
+            await expect(this.token.nonces(this.holder)).to.eventually.eq(1);
           }
         });
       }
 
       for (let expiry of [ethers.MaxUint256, 0]) {
         it(`with ${expiry == ethers.MaxUint256 ? 'valid' : 'invalid'} expiry`, async function () {
-          const { r, s, v } = await this.holder
-            .signTypedData(this.domain, { Delegation }, { delegatee: this.recipient.address, nonce: 0, expiry })
-            .then(ethers.Signature.from);
+          const signature = await this.holder.signTypedData(
+            this.domain,
+            { Delegation },
+            { delegator: this.holder.address, delegatee: this.recipient.address, nonce: 0, expiry },
+          );
 
-          const tx = this.token.connect(this.operator).delegateBySig(this.recipient.address, 0, expiry, v, r, s);
+          const tx = this.token.connect(this.operator).delegateBySig(this.holder, this.recipient, 0, expiry, signature);
 
           if (expiry == 0n) {
             await expect(tx).to.be.revertedWithCustomError(this.token, 'VotesExpiredSignature').withArgs(expiry);
@@ -85,15 +95,92 @@ describe('ERC7984Votes', function () {
         });
       }
 
-      it('with invalid signature', async function () {
-        const expiry = ethers.MaxUint256;
-        const { r, s } = await this.holder
-          .signTypedData(this.domain, { Delegation }, { delegatee: this.recipient.address, nonce: 0, expiry })
-          .then(ethers.Signature.from);
+      it('with signature from another signer', async function () {
+        const signature = await this.recipient.signTypedData(
+          this.domain,
+          { Delegation },
+          { delegator: this.holder.address, delegatee: this.recipient.address, nonce: 0, expiry: ethers.MaxUint256 },
+        );
 
         await expect(
-          this.token.connect(this.operator).delegateBySig(this.recipient.address, 0, expiry, 0, r, s),
-        ).to.be.revertedWithCustomError(this.token, 'ECDSAInvalidSignature');
+          this.token.connect(this.operator).delegateBySig(this.holder, this.recipient, 0, ethers.MaxUint256, signature),
+        )
+          .to.be.revertedWithCustomError(this.token, 'VotesInvalidSignature')
+          .withArgs(this.holder.address);
+      });
+
+      it('with malformed signature', async function () {
+        await expect(
+          this.token.connect(this.operator).delegateBySig(this.holder, this.recipient, 0, ethers.MaxUint256, '0x'),
+        )
+          .to.be.revertedWithCustomError(this.token, 'VotesInvalidSignature')
+          .withArgs(this.holder.address);
+      });
+
+      it('with signature for another delegator', async function () {
+        const signature = await this.holder.signTypedData(
+          this.domain,
+          { Delegation },
+          { delegator: this.holder.address, delegatee: this.recipient.address, nonce: 0, expiry: ethers.MaxUint256 },
+        );
+
+        await expect(
+          this.token
+            .connect(this.operator)
+            .delegateBySig(this.recipient, this.recipient, 0, ethers.MaxUint256, signature),
+        )
+          .to.be.revertedWithCustomError(this.token, 'VotesInvalidSignature')
+          .withArgs(this.recipient.address);
+      });
+
+      describe('from an ERC-1271 account', function () {
+        beforeEach(async function () {
+          this.wallet = await ethers.deployContract('ERC1271WalletMock', [this.holder]);
+        });
+
+        it('with valid signature', async function () {
+          const signature = await this.holder.signTypedData(
+            this.domain,
+            { Delegation },
+            {
+              delegator: this.wallet.target,
+              delegatee: this.recipient.address,
+              nonce: 0,
+              expiry: ethers.MaxUint256,
+            },
+          );
+
+          await expect(
+            this.token
+              .connect(this.operator)
+              .delegateBySig(this.wallet, this.recipient, 0, ethers.MaxUint256, signature),
+          )
+            .to.emit(this.token, 'DelegateChanged')
+            .withArgs(this.wallet, ethers.ZeroAddress, this.recipient);
+          await expect(this.token.delegates(this.wallet)).to.eventually.eq(this.recipient);
+          await expect(this.token.nonces(this.wallet)).to.eventually.eq(1);
+        });
+
+        it('with signature from a non-owner', async function () {
+          const signature = await this.recipient.signTypedData(
+            this.domain,
+            { Delegation },
+            {
+              delegator: this.wallet.target,
+              delegatee: this.recipient.address,
+              nonce: 0,
+              expiry: ethers.MaxUint256,
+            },
+          );
+
+          await expect(
+            this.token
+              .connect(this.operator)
+              .delegateBySig(this.wallet, this.recipient, 0, ethers.MaxUint256, signature),
+          )
+            .to.be.revertedWithCustomError(this.token, 'VotesInvalidSignature')
+            .withArgs(this.wallet.target);
+        });
       });
     });
   });
