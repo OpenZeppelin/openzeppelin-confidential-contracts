@@ -1,8 +1,9 @@
 import { $ERC7984Hooked } from '../../../../types/contracts-exposed/token/ERC7984/extensions/ERC7984Hooked.sol/$ERC7984Hooked';
+import { setOperator } from '../../../helpers/erc7984';
 import { INTERFACE_IDS, INVALID_ID } from '../../../helpers/interface';
 import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 import { expect } from 'chai';
-import { ethers } from 'hardhat';
+import { ethers, fhevm } from 'hardhat';
 
 const name = 'name';
 const symbol = 'symbol';
@@ -150,7 +151,7 @@ describe('ERC7984Hooked', function () {
 
     it('should pass a delegated operator to pre and post transfer hooks', async function () {
       const timestamp = (await ethers.provider.getBlock('latest'))!.timestamp + 100;
-      await this.token.connect(this.holder).setOperator(this.anyone.address, timestamp);
+      await setOperator(this.token, this.holder, this.anyone.address, timestamp);
 
       const encryptedInput = await fhevm
         .createEncryptedInput(await this.token.getAddress(), this.anyone.address)

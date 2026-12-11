@@ -13,6 +13,6 @@ contract ERC7984MintableBurnable is ERC7984, Ownable {
     }
 
     function burn(address from, externalEuint64 amount, bytes memory inputProof) public onlyOwner {
-        _burn(msg.sender, from, FHE.fromExternal(amount, inputProof), bytes32(0));
+        _burn(address(0), from, FHE.fromExternal(amount, inputProof), bytes32(0));
     }
 }
