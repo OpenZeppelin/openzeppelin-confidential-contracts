@@ -3,8 +3,8 @@ pragma solidity ^0.8.27;
 
 import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {FHE, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
-import {IERC7984} from "../../../interfaces/IERC7984.sol";
-import {IERC7984Receiver} from "../../../interfaces/IERC7984Receiver.sol";
+import {IERC7984} from "../../../../interfaces/IERC7984.sol";
+import {IERC7984Receiver} from "../../../../interfaces/IERC7984Receiver.sol";
 
 /// @dev Operator that spends from `holder` again, as the same operator, from within its own transfer callback.
 contract ERC7984ReentrantOperatorMock is IERC7984Receiver, ZamaEthereumConfig {
