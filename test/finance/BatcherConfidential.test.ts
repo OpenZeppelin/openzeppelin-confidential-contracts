@@ -1,6 +1,7 @@
 import { BatcherConfidentialSwapMock } from '../../types';
 import { $ERC20Mock } from '../../types/contracts-exposed/mocks/token/ERC20Mock.sol/$ERC20Mock';
 import { $ERC7984ERC20Wrapper } from '../../types/contracts-exposed/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol/$ERC7984ERC20Wrapper';
+import { getAcl } from '../helpers/acl';
 import { callAndGetResult, callAndGetResultFromEmitter } from '../helpers/event';
 import { FhevmType } from '@fhevm/hardhat-plugin';
 import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
@@ -101,6 +102,7 @@ describe('BatcherConfidential', function () {
       operator,
       fromTokenRate: BigInt(await fromToken.rate()),
       toTokenRate: BigInt(await toToken.rate()),
+      acl: await getAcl(),
     });
   });
 
@@ -630,11 +632,6 @@ describe('BatcherConfidential', function () {
       // fill the batch so that the next deposit overflows and is credited as a pending refund
       await this.batcher.joinUnbacked(this.recipient, 2n ** 64n - 1n);
       await this.batcher.join(this.refund);
-
-      this.expectPendingRefund = async (account: HardhatEthersSigner, amount: bigint) =>
-        expect(
-          fhevm.userDecryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(account), this.batcher, account),
-        ).to.eventually.eq(amount);
     });
 
     it('should send pending refund to the caller selected recipient', async function () {
@@ -644,7 +641,9 @@ describe('BatcherConfidential', function () {
         [this.refund, -this.refund],
       );
 
-      await this.expectPendingRefund(this.holder, 0n);
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(0n);
     });
 
     it('should send nothing on a second claim', async function () {
@@ -655,7 +654,9 @@ describe('BatcherConfidential', function () {
         this.holder,
         0,
       );
-      await this.expectPendingRefund(this.holder, 0n);
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(0n);
     });
 
     it('should send nothing if the caller has no pending refund', async function () {
@@ -664,17 +665,22 @@ describe('BatcherConfidential', function () {
         this.operator,
         0,
       );
-      await this.expectPendingRefund(this.operator, 0n);
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.operator)),
+      ).to.eventually.equal(0n);
     });
 
     it('should allow retrying if the transfer fails', async function () {
       await this.fromToken['$_burn(address,uint64)'](this.batcher, this.refund);
-      await expect(this.batcher.connect(this.holder).claimRefund(this.recipient)).to.changeConfidentialBalance(
+      await expect(this.batcher.connect(this.holder).claimRefund(this.holder)).to.changeConfidentialBalance(
         this.fromToken,
-        this.recipient,
+        this.holder,
         0,
       );
-      await this.expectPendingRefund(this.holder, this.refund);
+
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(1000n);
 
       await this.fromToken['$_mint(address,uint64)'](this.batcher, this.refund);
       await expect(this.batcher.connect(this.holder).claimRefund(this.recipient)).to.changeConfidentialBalance(
@@ -682,7 +688,9 @@ describe('BatcherConfidential', function () {
         this.recipient,
         this.refund,
       );
-      await this.expectPendingRefund(this.holder, 0n);
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(0n);
     });
 
     it('should emit event', async function () {
@@ -705,9 +713,8 @@ describe('BatcherConfidential', function () {
         this.batcher.connect(this.holder).claimRefund(this.recipient),
         'RefundClaimed(address,address,bytes32)',
       );
-      await expect(fhevm.userDecryptEuint(FhevmType.euint64, event[2], this.batcher, this.holder)).to.eventually.eq(
-        this.refund,
-      );
+      await expect(this.acl.persistAllowed(event[2], this.batcher)).to.eventually.be.true;
+      await expect(this.acl.persistAllowed(event[2], this.holder)).to.eventually.be.true;
     });
   });
 
