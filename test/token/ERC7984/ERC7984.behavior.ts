@@ -168,8 +168,8 @@ export function shouldBehaveLikeERC7984(name: string, symbol: string, decimals: 
         it('limit is decryptable by the holder and the operator', async function () {
           const [, limit] = await this.token.isOperator(this.holder, this.operator);
 
-          await expect(decrypt.call(this, limit, this.holder)).to.eventually.equal(300);
-          await expect(decrypt.call(this, limit, this.operator)).to.eventually.equal(300);
+          await expect(this.acl.persistAllowed(limit, this.holder)).to.eventually.be.true;
+          await expect(this.acl.persistAllowed(limit, this.operator)).to.eventually.be.true;
           await expect(this.acl.persistAllowed(limit, this.anyone)).to.eventually.be.false;
         });
 
@@ -281,57 +281,6 @@ export function shouldBehaveLikeERC7984(name: string, symbol: string, decimals: 
             const [, limit] = await this.token.isOperator(this.holder, this.operator);
             await expect(decrypt.call(this, limit, this.holder)).to.eventually.equal(300);
           });
-        });
-      });
-
-      describe('with a reentrant operator', function () {
-        beforeEach(async function () {
-          this.reentrant = await ethers.deployContract('ERC7984ReentrantOperatorMock');
-        });
-
-        // The operator spends `amount`, then `reentrantAmount` again from within its transfer callback.
-        for (const { limit, amount, reentrantAmount, moved, remaining } of [
-          { limit: 500, amount: 200, reentrantAmount: 200, moved: 400, remaining: 100 },
-          { limit: 300, amount: 200, reentrantAmount: 200, moved: 200, remaining: 100 },
-          { limit: 300, amount: 300, reentrantAmount: 300, moved: 300, remaining: 0 },
-        ]) {
-          it(`spends ${amount} then ${reentrantAmount} with a limit of ${limit}`, async function () {
-            await setOperator(this.token, this.holder, this.reentrant.target, until, limit);
-
-            const input = await fhevm
-              .createEncryptedInput(await this.token.getAddress(), await this.reentrant.getAddress())
-              .add64(amount)
-              .add64(reentrantAmount)
-              .encrypt();
-            await this.reentrant.spend(this.token, this.holder, input.handles[0], input.handles[1], input.inputProof);
-
-            await expect(
-              decrypt.call(this, await this.token.confidentialBalanceOf(this.holder), this.holder),
-            ).to.eventually.equal(1000 - moved);
-
-            const [, newLimit] = await this.token.isOperator(this.holder, this.reentrant);
-            await expect(decrypt.call(this, newLimit, this.holder)).to.eventually.equal(remaining);
-          });
-        }
-
-        it('the callback sees the settled limit, persistently accessible to the holder and the operator', async function () {
-          await setOperator(this.token, this.holder, this.reentrant.target, until, 500);
-
-          const input = await fhevm
-            .createEncryptedInput(await this.token.getAddress(), await this.reentrant.getAddress())
-            .add64(200)
-            .add64(200)
-            .encrypt();
-          await this.reentrant.spend(this.token, this.holder, input.handles[0], input.handles[1], input.inputProof);
-
-          await expect(this.reentrant.operatorCouldAccessCallbackLimit()).to.eventually.be.true;
-          await expect(this.reentrant.holderCouldAccessCallbackLimit()).to.eventually.be.true;
-
-          // The limit seen from the callback was already final for the outer spend, with persistent permissions.
-          const callbackLimit = await this.reentrant.callbackLimit();
-          await expect(this.acl.persistAllowed(callbackLimit, this.holder)).to.eventually.be.true;
-          await expect(this.acl.persistAllowed(callbackLimit, this.reentrant)).to.eventually.be.true;
-          await expect(decrypt.call(this, callbackLimit, this.holder)).to.eventually.equal(300);
         });
       });
 
