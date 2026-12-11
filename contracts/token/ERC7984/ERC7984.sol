@@ -360,8 +360,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * admin burn) where the caller has already been authorized.
      *
      * NOTE: Overrides that reduce `amount` before calling `super._update` reduce the amount taken from the operator
-     * allowance accordingly. The allowance is final when the base implementation returns, so any receiver callback must
-     * run after it.
+     * allowance accordingly.
      *
      * Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
      */

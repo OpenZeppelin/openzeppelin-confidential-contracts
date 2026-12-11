@@ -8,7 +8,7 @@ import {IERC165} from "@openzeppelin/contracts/interfaces/IERC165.sol";
 /// @dev Draft interface for a confidential fungible token standard utilizing the Zama FHE library.
 interface IERC7984 is IERC165 {
     /**
-     * @dev Emitted when the expiration timestamp and spending allowance for an operator `operator` are updated for a
+     * @dev Emitted when the expiration timestamp or spending allowance for an operator `operator` are updated for a
      * given `holder`. The operator may move up to `limit` tokens on behalf of the holder until the timestamp `until`.
      * A `limit` of `~bytes32(0)` means the operator is unlimited and may move any amount of tokens.
      */
