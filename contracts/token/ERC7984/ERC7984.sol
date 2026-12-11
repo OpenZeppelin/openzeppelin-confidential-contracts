@@ -416,11 +416,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         FHE.allowThis(transferred);
 
         if (euint64.unwrap(limit) != UNLIMITED_OPERATOR) {
-            ptr = FHE.sub(limit, transferred);
-            _operators[from][operator].limit = ptr;
-            FHE.allowThis(ptr);
-            FHE.allow(ptr, from);
-            FHE.allow(ptr, operator);
+            _setOperator(from, operator, _operators[from][operator].until, FHE.sub(limit, transferred));
         }
 
         emit ConfidentialTransfer(from, to, transferred, memo);
