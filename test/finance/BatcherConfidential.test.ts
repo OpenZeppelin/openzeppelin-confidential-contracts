@@ -1,6 +1,7 @@
 import { BatcherConfidentialSwapMock } from '../../types';
 import { $ERC20Mock } from '../../types/contracts-exposed/mocks/token/ERC20Mock.sol/$ERC20Mock';
 import { $ERC7984ERC20Wrapper } from '../../types/contracts-exposed/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol/$ERC7984ERC20Wrapper';
+import { getAcl } from '../helpers/acl';
 import { callAndGetResult, callAndGetResultFromEmitter } from '../helpers/event';
 import { FhevmType } from '@fhevm/hardhat-plugin';
 import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
@@ -101,6 +102,7 @@ describe('BatcherConfidential', function () {
       operator,
       fromTokenRate: BigInt(await fromToken.rate()),
       toTokenRate: BigInt(await toToken.rate()),
+      acl: await getAcl(),
     });
   });
 
@@ -252,6 +254,63 @@ describe('BatcherConfidential', function () {
             this.holder,
           ),
         ).to.eventually.eq(0);
+      });
+
+      it('should not credit pending refund on successful join', async function () {
+        await join(this.fromToken, this.holder, this.batcher, 1000n);
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.batcher.pendingRefund(this.holder),
+            this.batcher,
+            this.holder,
+          ),
+        ).to.eventually.eq(0);
+      });
+
+      it('should credit pending refund if total deposits would overflow', async function () {
+        const batchId = await this.batcher.currentBatchId();
+        await this.batcher.joinUnbacked(this.recipient, 2n ** 64n - 1n);
+
+        await expect(join(this.fromToken, this.holder, this.batcher, 1000n)).to.changeConfidentialBalances(
+          this.fromToken,
+          [this.holder, this.batcher],
+          [-1000n, 1000n],
+        );
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.batcher.deposits(batchId, this.holder),
+            this.batcher,
+            this.holder,
+          ),
+        ).to.eventually.eq(0);
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.batcher.pendingRefund(this.holder),
+            this.batcher,
+            this.holder,
+          ),
+        ).to.eventually.eq(1000);
+      });
+
+      it('should accumulate pending refunds across deposits', async function () {
+        await this.batcher.joinUnbacked(this.recipient, 2n ** 64n - 1n);
+
+        await join(this.fromToken, this.holder, this.batcher, 1000n);
+        await join(this.fromToken, this.holder, this.batcher, 2000n);
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.batcher.pendingRefund(this.holder),
+            this.batcher,
+            this.holder,
+          ),
+        ).to.eventually.eq(3000);
       });
 
       if (viaCallback) {
@@ -521,6 +580,15 @@ describe('BatcherConfidential', function () {
         .withArgs(this.batchId, this.holder.address, this.holder.address, anyValue);
     });
 
+    it('should not allow deposits during the transfer', async function () {
+      await this.fromToken.setReenterOnTransferFrom(this.batcher);
+
+      await expect(this.batcher.quit(this.batchId, this.holder)).to.be.revertedWithCustomError(
+        this.batcher,
+        'ReentrancyGuardReentrantCall',
+      );
+    });
+
     describe('on behalf of', function () {
       it('should send tokens to the recipient, not the caller', async function () {
         await expect(
@@ -554,6 +622,99 @@ describe('BatcherConfidential', function () {
           this.deposit,
         );
       });
+    });
+  });
+
+  describe('claimRefund', function () {
+    beforeEach(async function () {
+      this.refund = 1000n;
+
+      // fill the batch so that the next deposit overflows and is credited as a pending refund
+      await this.batcher.joinUnbacked(this.recipient, 2n ** 64n - 1n);
+      await this.batcher.join(this.refund);
+    });
+
+    it('should send pending refund to the caller selected recipient', async function () {
+      await expect(this.batcher.connect(this.holder).claimRefund(this.recipient)).to.changeConfidentialBalances(
+        this.fromToken,
+        [this.recipient, this.batcher],
+        [this.refund, -this.refund],
+      );
+
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(0n);
+    });
+
+    it('should send nothing on a second claim', async function () {
+      await this.batcher.connect(this.holder).claimRefund(this.holder);
+
+      await expect(this.batcher.connect(this.holder).claimRefund(this.holder)).to.changeConfidentialBalance(
+        this.fromToken,
+        this.holder,
+        0,
+      );
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(0n);
+    });
+
+    it('should send nothing if the caller has no pending refund', async function () {
+      await expect(this.batcher.connect(this.operator).claimRefund(this.operator)).to.changeConfidentialBalance(
+        this.fromToken,
+        this.operator,
+        0,
+      );
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.operator)),
+      ).to.eventually.equal(0n);
+    });
+
+    it('should allow retrying if the transfer fails', async function () {
+      await this.fromToken['$_burn(address,uint64)'](this.batcher, this.refund);
+      await expect(this.batcher.connect(this.holder).claimRefund(this.holder)).to.changeConfidentialBalance(
+        this.fromToken,
+        this.holder,
+        0,
+      );
+
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(1000n);
+
+      await this.fromToken['$_mint(address,uint64)'](this.batcher, this.refund);
+      await expect(this.batcher.connect(this.holder).claimRefund(this.recipient)).to.changeConfidentialBalance(
+        this.fromToken,
+        this.recipient,
+        this.refund,
+      );
+      await expect(
+        fhevm.debugger.decryptEuint(FhevmType.euint64, await this.batcher.pendingRefund(this.holder)),
+      ).to.eventually.equal(0n);
+    });
+
+    it('should emit event', async function () {
+      await expect(this.batcher.connect(this.holder).claimRefund(this.recipient))
+        .to.emit(this.batcher, 'RefundClaimed')
+        .withArgs(this.holder.address, this.recipient.address, anyValue);
+    });
+
+    it('should not allow deposits during the transfer', async function () {
+      await this.fromToken.setReenterOnTransferFrom(this.batcher);
+
+      await expect(this.batcher.connect(this.holder).claimRefund(this.recipient)).to.be.revertedWithCustomError(
+        this.batcher,
+        'ReentrancyGuardReentrantCall',
+      );
+    });
+
+    it('should allow the account to decrypt the amount sent', async function () {
+      const event = await callAndGetResult(
+        this.batcher.connect(this.holder).claimRefund(this.recipient),
+        'RefundClaimed(address,address,bytes32)',
+      );
+      await expect(this.acl.persistAllowed(event[2], this.batcher)).to.eventually.be.true;
+      await expect(this.acl.persistAllowed(event[2], this.holder)).to.eventually.be.true;
     });
   });
 
