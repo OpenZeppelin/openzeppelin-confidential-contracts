@@ -8,26 +8,29 @@ import {HandleHelper} from "./../../utils/HandleHelper.sol";
 contract SwapERC7984ToERC7984 {
     using HandleHelper for euint64;
 
-    function swapConfidentialForConfidential(
-        IERC7984 fromToken,
-        IERC7984 toToken,
-        externalEuint64 amountInput,
-        bytes calldata inputProof
-    ) public virtual {
-        (bool isOperator, ) = fromToken.isOperator(msg.sender, address(this));
+    IERC7984 private _fromToken;
+    IERC7984 private _toToken;
+
+    constructor(IERC7984 fromToken, IERC7984 toToken) {
+        _fromToken = fromToken;
+        _toToken = toToken;
+    }
+
+    function swapConfidentialForConfidential(externalEuint64 amountInput, bytes calldata inputProof) public virtual {
+        (bool isOperator, ) = _fromToken.isOperator(msg.sender, address(this));
         require(isOperator);
 
         euint64 amount = FHE.fromExternal(amountInput, inputProof);
 
-        FHE.allowTransient(amount, address(fromToken));
-        euint64 amountTransferred = fromToken.confidentialTransferFrom(
+        FHE.allowTransient(amount, address(_fromToken));
+        euint64 amountTransferred = _fromToken.confidentialTransferFrom(
             msg.sender,
             address(this),
             amount.toExternal(),
             hex""
         );
 
-        FHE.allowTransient(amountTransferred, address(toToken));
-        toToken.confidentialTransfer(msg.sender, amountTransferred.toExternal(), hex"");
+        FHE.allowTransient(amountTransferred, address(_toToken));
+        _toToken.confidentialTransfer(msg.sender, amountTransferred.toExternal(), hex"");
     }
 }
