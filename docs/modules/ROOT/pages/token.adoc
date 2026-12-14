@@ -146,8 +146,6 @@ The steps are as follows:
 . Allow the `toToken` to access `amountTransferred`
 . Transfer `amountTransferred` to `msg.sender`
 
-WARNING: The token pair is set at deployment and must be trusted. The swap gives `toToken` access to whatever handle `fromToken` returns, and pays out of its own `toToken` balance. Accepting tokens chosen by the caller would let a malicious `fromToken` drain that balance or expose other handles the swap holds.
-
 ==== Swap ERC-7984 to ERC-20
 
 Swapping from a confidential token to a non-confidential token is the most complex since the decrypted data must be accessed to accurately complete the request. Decryption in our example will be done off-chain and relayed back using Zama's Gateway. Below is an example of a contract doing a 1:1 swap from a confidential token to an ERC20 token.
