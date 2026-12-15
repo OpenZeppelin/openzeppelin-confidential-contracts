@@ -30,7 +30,7 @@ import {ERC7984} from "./../ERC7984.sol";
  *
  * WARNING: Contracts that wrap, either through {wrap} or an `ERC1363` transfer, may only assume that minting never
  * fails silently after analyzing the wrapper they use (its hooks, modules and overrides). Contracts that accept
- * arbitrary wrappers must state this assumption as a requirement on the wrappers they are deployed with. Otherwise,
+ * arbitrary wrappers must state this assumption as a requirement on the wrappers they are used with. Otherwise,
  * they must handle failed mints: account only for the amount actually minted, and redeem their {pendingRefund} by
  * calling {claimRefund} and finalizing the resulting unwrap request with {finalizeUnwrap}.
  */
