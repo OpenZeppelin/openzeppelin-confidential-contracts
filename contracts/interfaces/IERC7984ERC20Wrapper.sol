@@ -49,6 +49,9 @@ interface IERC7984ERC20Wrapper is IERC7984 {
      * Returns the unwrap request id.
      *
      * NOTE: The returned unwrap request id must never be zero.
+     *
+     * NOTE: To unwrap an existing encrypted amount, pass its handle as `encryptedAmount` (see
+     * {HandleHelper-toExternal}) with an empty `inputProof`.
      */
     function unwrap(
         address from,
