@@ -10,17 +10,16 @@ import {ERC7984Mock} from "../ERC7984Mock.sol";
 contract ERC7984FreezableMock is ERC7984Mock, ERC7984Freezable, HandleAccessManager {
     event ConfidentialAvailableAccessed(euint64 available);
 
-    constructor(string memory name, string memory symbol, string memory tokenUri) ERC7984Mock(name, symbol, tokenUri) {}
+    constructor(string memory name, string memory symbol) ERC7984Mock(name, symbol) {}
 
     function _update(
         address operator,
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override(ERC7984Mock, ERC7984Freezable) returns (euint64) {
-        return super._update(operator, from, to, amount, memo, bypassRestrictions);
+        return super._update(operator, from, to, amount, memo);
     }
 
     // solhint-disable-next-line func-name-mixedcase

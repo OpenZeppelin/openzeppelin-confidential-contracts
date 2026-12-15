@@ -1,17 +1,17 @@
 const { ethers, fhevm } = require('hardhat');
 const { expect } = require('chai');
 const { shouldBehaveLikeERC7984 } = require('../ERC7984.behavior');
+const { setOperator } = require('../../../helpers/erc7984');
 
 const name = 'token';
 const symbol = 'tk';
-const uri = 'uri';
 const decimals = 6;
 const initialSupply = 1000n;
 
 async function fixture() {
   const [holder, recipient, approved] = await ethers.getSigners();
 
-  const token = await ethers.deployContract('$ERC7984RestrictedMock', [name, symbol, uri]);
+  const token = await ethers.deployContract('$ERC7984RestrictedMock', [name, symbol]);
   await token['$_mint(address,uint64)'](holder, initialSupply);
 
   return { holder, recipient, approved, token };
@@ -109,22 +109,6 @@ describe('ERC7984Restricted', function () {
 
         await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, initialSupply);
       });
-
-      describe('forced update', function () {
-        it('bypasses sender restriction', async function () {
-          await this.token.$_blockUser(this.holder); // Sets to BLOCKED
-          await expect(
-            this.token['$_update(address,address,uint64,bool)'](this.holder, this.recipient, initialSupply, true),
-          ).to.changeConfidentialBalance(this.token, this.holder, -initialSupply);
-        });
-
-        it('bypasses recipient restriction', async function () {
-          await this.token.$_blockUser(this.recipient); // Sets to BLOCKED
-          await expect(
-            this.token['$_update(address,address,uint64,bool)'](this.holder, this.recipient, initialSupply, true),
-          ).to.changeConfidentialBalances(this.token, [this.holder, this.recipient], [-initialSupply, initialSupply]);
-        });
-      });
     });
 
     describe('transfer from', function () {
@@ -132,7 +116,7 @@ describe('ERC7984Restricted', function () {
 
       beforeEach(async function () {
         const timestamp = (await ethers.provider.getBlock('latest')).timestamp;
-        await this.token.connect(this.holder).setOperator(this.approved, timestamp + 1000);
+        await setOperator(this.token, this.holder, this.approved, timestamp + 1000);
 
         // Create encrypted input for the transfer amount
         encryptedInput = await fhevm
@@ -260,5 +244,5 @@ describe('ERC7984Restricted', function () {
     });
   });
 
-  shouldBehaveLikeERC7984(name, symbol, uri, decimals, { holderInitialBalance: 1000 });
+  shouldBehaveLikeERC7984(name, symbol, decimals, { holderInitialBalance: 1000 });
 });

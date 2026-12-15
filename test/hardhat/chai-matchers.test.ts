@@ -3,7 +3,6 @@ import { ethers, network } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
 const symbol = 'CFT';
-const uri = 'https://example.com/metadata';
 
 describe('Confidential balance matchers', function () {
   beforeEach(async function () {
@@ -12,7 +11,7 @@ describe('Confidential balance matchers', function () {
     this.holder = holder;
     this.recipient = recipient;
     this.other = other;
-    this.token = await ethers.deployContract('$ERC7984Mock', [name, symbol, uri]);
+    this.token = await ethers.deployContract('$ERC7984Mock', [name, symbol]);
 
     await this.token['$_mint(address,uint64)'](this.holder, 1000);
 

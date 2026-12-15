@@ -7,7 +7,6 @@ import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
 const symbol = 'CFT';
-const uri = 'https://example.com/metadata';
 const decimals = 6;
 
 async function confidentialAvailableHandle(token: any, account: Signer) {
@@ -22,7 +21,7 @@ async function confidentialAvailableHandle(token: any, account: Signer) {
 describe('ERC7984Freezable', function () {
   beforeEach(async function () {
     const [holder, recipient, freezer, operator, anyone] = await ethers.getSigners();
-    const token = await ethers.deployContract('$ERC7984FreezableMock', [name, symbol, uri]);
+    const token = await ethers.deployContract('$ERC7984FreezableMock', [name, symbol]);
     const acl = (await getAcl()).connect(holder);
 
     Object.assign(this, { holder, recipient, freezer, operator, anyone, token, acl });
@@ -158,19 +157,5 @@ describe('ERC7984Freezable', function () {
     await expect(tx).to.changeConfidentialBalances(this.token, [this.recipient, this.anyone], [0, 0]);
   });
 
-  it('refund bypasses restrictions applied during callback', async function () {
-    const receiver = await ethers.deployContract('ERC7984ReceiverMutatorMock');
-    await this.token.connect(this.holder)['$_mint(address,uint64)'](this.holder.address, 1000);
-
-    await expect(
-      this.token
-        .connect(this.holder)
-        ['confidentialTransferAndCall(address,uint64,bytes)'](
-          receiver,
-          400,
-          ethers.AbiCoder.defaultAbiCoder().encode(['uint8', 'address'], [1, ethers.ZeroAddress]),
-        ),
-    ).to.changeConfidentialBalance(this.token, this.holder, 0);
-  });
-  shouldBehaveLikeERC7984(name, symbol, uri, decimals);
+  shouldBehaveLikeERC7984(name, symbol, decimals);
 });

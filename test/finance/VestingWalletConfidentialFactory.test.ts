@@ -1,5 +1,6 @@
 import { $VestingWalletConfidentialFactoryMock } from '../../types/contracts-exposed/mocks/finance/VestingWalletConfidentialFactoryMock.sol/$VestingWalletConfidentialFactoryMock';
 import { $ERC7984Mock } from '../../types/contracts-exposed/mocks/token/ERC7984/ERC7984Mock.sol/$ERC7984Mock';
+import { UNLIMITED_OPERATOR, setOperator } from '../helpers/erc7984';
 import { FhevmType } from '@fhevm/hardhat-plugin';
 import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
 import { time } from '@nomicfoundation/hardhat-network-helpers';
@@ -9,7 +10,6 @@ import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
 const symbol = 'CFT';
-const uri = 'https://example.com/metadata';
 const startTimestamp = 9876543210;
 const duration = 1234;
 const cliff = 10;
@@ -20,7 +20,7 @@ describe('VestingWalletCliffExecutorConfidentialFactory', function () {
   beforeEach(async function () {
     const [holder, recipient, recipient2, operator, executor, ...accounts] = await ethers.getSigners();
 
-    const token = (await ethers.deployContract('$ERC7984Mock', [name, symbol, uri])) as any as $ERC7984Mock;
+    const token = (await ethers.deployContract('$ERC7984Mock', [name, symbol])) as any as $ERC7984Mock;
 
     const encryptedInput = await fhevm
       .createEncryptedInput(await token.getAddress(), holder.address)
@@ -35,9 +35,9 @@ describe('VestingWalletCliffExecutorConfidentialFactory', function () {
       .connect(holder)
       ['$_mint(address,bytes32,bytes)'](holder.address, encryptedInput.handles[0], encryptedInput.inputProof);
     const until = (await time.latest()) + days(1);
-    await expect(await token.connect(holder).setOperator(await factory.getAddress(), until))
+    await expect(await setOperator(token, holder, await factory.getAddress(), until))
       .to.emit(token, 'OperatorSet')
-      .withArgs(holder, await factory.getAddress(), until);
+      .withArgs(holder, await factory.getAddress(), until, UNLIMITED_OPERATOR);
 
     Object.assign(this, {
       accounts,

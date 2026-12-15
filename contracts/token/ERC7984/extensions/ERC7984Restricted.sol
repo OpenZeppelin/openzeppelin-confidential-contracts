@@ -50,22 +50,17 @@ abstract contract ERC7984Restricted is ERC7984 {
      *
      * * `from` must be allowed to transfer tokens (see {canTransact}).
      * * `to` must be allowed to receive tokens (see {canTransact}).
-     *
-     * Updates with `bypassRestrictions` set to true skip the sender and recipient restriction checks.
      */
     function _update(
         address operator,
         address from,
         address to,
         euint64 value,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override returns (euint64) {
-        if (!bypassRestrictions) {
-            _checkSenderRestriction(from);
-            _checkRecipientRestriction(to);
-        }
-        return super._update(operator, from, to, value, memo, bypassRestrictions);
+        _checkSenderRestriction(from);
+        _checkRecipientRestriction(to);
+        return super._update(operator, from, to, value, memo);
     }
 
     /// @dev Updates the restriction of a user account.

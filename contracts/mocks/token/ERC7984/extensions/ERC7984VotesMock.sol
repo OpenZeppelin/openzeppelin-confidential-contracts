@@ -11,11 +11,7 @@ abstract contract ERC7984VotesMock is ERC7984Mock, ERC7984Votes {
 
     uint48 private _clockOverrideVal;
 
-    constructor(
-        string memory name_,
-        string memory symbol_,
-        string memory tokenURI_
-    ) ERC7984Mock(name_, symbol_, tokenURI_) EIP712(name_, "1.0.0") {
+    constructor(string memory name_, string memory symbol_) ERC7984Mock(name_, symbol_) EIP712(name_, "1.0.0") {
         _OWNER = msg.sender;
     }
 
@@ -35,10 +31,9 @@ abstract contract ERC7984VotesMock is ERC7984Mock, ERC7984Votes {
         address from,
         address to,
         euint64 amount,
-        bytes32 memo,
-        bool bypassRestrictions
+        bytes32 memo
     ) internal virtual override(ERC7984Mock, ERC7984Votes) returns (euint64) {
-        return super._update(operator, from, to, amount, memo, bypassRestrictions);
+        return super._update(operator, from, to, amount, memo);
     }
 
     function _setClockOverride(uint48 val) external {

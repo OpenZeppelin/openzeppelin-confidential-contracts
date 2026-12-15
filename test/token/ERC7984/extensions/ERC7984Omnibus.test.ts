@@ -1,5 +1,6 @@
 import { $ERC7984OmnibusMock } from '../../../../types/contracts-exposed/mocks/token/ERC7984/extensions/ERC7984OmnibusMock.sol/$ERC7984OmnibusMock';
 import { getAcl } from '../../../helpers/acl';
+import { setOperator } from '../../../helpers/erc7984';
 import { callAndGetResultFromEmitter } from '../../../helpers/event';
 import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 import { FhevmType } from '@fhevm/hardhat-plugin';
@@ -8,17 +9,12 @@ import { ethers, fhevm } from 'hardhat';
 
 const name = 'OmnibusToken';
 const symbol = 'OBT';
-const uri = 'https://example.com/metadata';
 const decimals = 6;
 
 describe('ERC7984Omnibus', function () {
   beforeEach(async function () {
     const [holder, recipient, operator, subaccount] = await ethers.getSigners();
-    const token = (await ethers.deployContract('$ERC7984OmnibusMock', [
-      name,
-      symbol,
-      uri,
-    ])) as any as $ERC7984OmnibusMock;
+    const token = (await ethers.deployContract('$ERC7984OmnibusMock', [name, symbol])) as any as $ERC7984OmnibusMock;
     const acl = (await getAcl()).connect(holder);
     Object.assign(this, { token, acl, holder, recipient, operator, subaccount });
 
@@ -33,7 +29,7 @@ describe('ERC7984Omnibus', function () {
             describe(withProof ? 'with transfer proof' : 'without transfer proof', function () {
               beforeEach(async function () {
                 if (transferFrom) {
-                  await this.token.connect(this.holder).setOperator(this.operator.address, 999999999999);
+                  await setOperator(this.token, this.holder, this.operator.address, 999999999999);
                 }
               });
 
@@ -240,7 +236,7 @@ describe('ERC7984Omnibus', function () {
     });
   });
 
-  shouldBehaveLikeERC7984(name, symbol, uri, decimals, { holderInitialBalance: 1000 });
+  shouldBehaveLikeERC7984(name, symbol, decimals, { holderInitialBalance: 1000 });
 });
 
 const doConfidentialTransferOmnibus = (token: any, transferFrom: boolean, withCallback: boolean, args: any[]): any => {

@@ -1,6 +1,7 @@
 import { BatcherConfidentialSwapMock } from '../../types';
 import { $ERC20Mock } from '../../types/contracts-exposed/mocks/token/ERC20Mock.sol/$ERC20Mock';
 import { $ERC7984ERC20Wrapper } from '../../types/contracts-exposed/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol/$ERC7984ERC20Wrapper';
+import { setOperator } from '../helpers/erc7984';
 import { callAndGetResult, callAndGetResultFromEmitter } from '../helpers/event';
 import { FhevmType } from '@fhevm/hardhat-plugin';
 import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
@@ -11,7 +12,6 @@ import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
 const symbol = 'CFT';
-const uri = 'https://example.com/metadata';
 const wrapAmount = BigInt(ethers.parseEther('10'));
 const exchangeRateDecimals = 6n;
 const exchangeRateMantissa = 10n ** exchangeRateDecimals;
@@ -46,13 +46,11 @@ describe('BatcherConfidential', function () {
       fromTokenUnderlying,
       name,
       symbol,
-      uri,
     ])) as any as $ERC7984ERC20Wrapper;
     const toToken = (await ethers.deployContract('$ERC7984ERC20WrapperMock', [
       toTokenUnderlying,
       name,
       symbol,
-      uri,
     ])) as any as $ERC7984ERC20Wrapper;
 
     for (const { to, tokens } of [holder, recipient].flatMap(x =>
@@ -88,7 +86,7 @@ describe('BatcherConfidential', function () {
     ]);
 
     for (const approver of [holder, recipient]) {
-      await fromToken.connect(approver).setOperator(batcher, 2n ** 48n - 1n);
+      await setOperator(fromToken, approver, batcher, 2n ** 48n - 1n);
     }
 
     Object.assign(this, {
@@ -112,7 +110,6 @@ describe('BatcherConfidential', function () {
       this.fromTokenUnderlying,
       name,
       symbol,
-      uri,
     ]);
 
     await expect(
@@ -126,7 +123,7 @@ describe('BatcherConfidential', function () {
   });
 
   it('should reject invalid fromToken', async function () {
-    const confidentialToken = await ethers.deployContract('$ERC7984Mock', ['Mock Token', 'MTK', 'URI']);
+    const confidentialToken = await ethers.deployContract('$ERC7984Mock', ['Mock Token', 'MTK']);
 
     await expect(
       ethers.deployContract('$BatcherConfidentialSwapMock', [
@@ -141,7 +138,7 @@ describe('BatcherConfidential', function () {
   });
 
   it('should reject invalid toToken', async function () {
-    const confidentialToken = await ethers.deployContract('$ERC7984Mock', ['Mock Token', 'MTK', 'URI']);
+    const confidentialToken = await ethers.deployContract('$ERC7984Mock', ['Mock Token', 'MTK']);
 
     await expect(
       ethers.deployContract('$BatcherConfidentialSwapMock', [
@@ -867,7 +864,7 @@ describe('BatcherConfidential', function () {
       ethers.ZeroAddress, // no need for an exchange in this test
       this.operator,
     ])) as any as BatcherConfidentialSwapMock;
-    await this.fromToken.connect(this.holder).setOperator(batcher, 2n ** 48n - 1n);
+    await setOperator(this.fromToken, this.holder, batcher, 2n ** 48n - 1n);
 
     // ========================== First batch ==========================
     const batchId1 = await batcher.currentBatchId();

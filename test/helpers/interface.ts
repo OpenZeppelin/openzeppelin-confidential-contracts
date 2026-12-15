@@ -15,11 +15,10 @@ export const SIGNATURES = {
     'confidentialTransferFrom(address,address,bytes32,bytes,bytes32)',
     'confidentialTransferFromAndCall(address,address,bytes32,bytes,bytes)',
     'confidentialTransferFromAndCall(address,address,bytes32,bytes,bytes,bytes32)',
-    'contractURI()',
     'decimals()',
     'isOperator(address,address)',
     'name()',
-    'setOperator(address,uint48)',
+    'setOperator(address,uint48,bytes32,bytes)',
     'symbol()',
   ],
   ERC7984ERC20Wrapper: [
@@ -52,8 +51,8 @@ export const SIGNATURES = {
     'recoverAddress(address,address)',
   ],
   ERC7984HookModule: [
-    'preTransfer(address,address,bytes32)',
-    'postTransfer(address,address,bytes32)',
+    'preTransfer(address,address,address,bytes32)',
+    'postTransfer(address,address,address,bytes32)',
     'onInstall(bytes)',
   ],
   ERC7984Hooked: [
