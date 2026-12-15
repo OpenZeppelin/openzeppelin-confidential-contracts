@@ -179,7 +179,21 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
      * If the {fromToken} transfer returns 0, no amount is deducted and the caller can retry with another recipient.
      */
     function claimRefund(address recipient) public virtual nonReentrant returns (euint64) {
-        return _claimRefund(msg.sender, recipient);
+        euint64 pendingRefund_ = pendingRefund(msg.sender);
+
+        FHE.allowTransient(pendingRefund_, address(fromToken()));
+        euint64 sent = fromToken().confidentialTransfer(recipient, pendingRefund_.toExternal(), hex"");
+        euint64 newPendingRefund = FHE.sub(pendingRefund_, sent);
+
+        FHE.allowThis(newPendingRefund);
+        FHE.allow(newPendingRefund, msg.sender);
+        FHE.allow(sent, msg.sender);
+
+        _pendingRefunds[msg.sender] = newPendingRefund;
+
+        emit RefundClaimed(msg.sender, recipient, sent);
+
+        return sent;
     }
 
     /**
@@ -297,7 +311,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         address from,
         euint64 amount,
         bytes calldata
-    ) external nonReentrant returns (bytes4) {
+    ) external nonReentrantView returns (bytes4) {
         require(msg.sender == address(fromToken()), Unauthorized());
         (, euint64 joinedAmount) = _join(from, amount);
         _increasePendingRefund(from, FHE.sub(amount, joinedAmount));
@@ -437,30 +451,6 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         _batches[batchId].deposits[account] = newDeposit;
 
         emit Quit(batchId, account, recipient, sent);
-
-        return sent;
-    }
-
-    /**
-     * @dev Claims the {pendingRefund} of `account`, sending it to `recipient`.
-     *
-     * IMPORTANT: This function is not protected against reentrancy. External functions built on top of it
-     * must be marked `nonReentrant`, as {claimRefund} is.
-     */
-    function _claimRefund(address account, address recipient) internal virtual returns (euint64) {
-        euint64 pendingRefund_ = pendingRefund(account);
-
-        FHE.allowTransient(pendingRefund_, address(fromToken()));
-        euint64 sent = fromToken().confidentialTransfer(recipient, pendingRefund_.toExternal(), hex"");
-        euint64 newPendingRefund = FHE.sub(pendingRefund_, sent);
-
-        FHE.allowThis(newPendingRefund);
-        FHE.allow(newPendingRefund, account);
-        FHE.allow(sent, account);
-
-        _pendingRefunds[account] = newPendingRefund;
-
-        emit RefundClaimed(account, recipient, sent);
 
         return sent;
     }
