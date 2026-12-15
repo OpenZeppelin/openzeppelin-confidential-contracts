@@ -394,10 +394,10 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
 
         euint64 amountTransferred = toToken().confidentialTransfer(account, amountToSend.toExternal(), hex"");
 
-        ebool transferSuccess = FHE.ne(amountTransferred, FHE.asEuint64(0));
-        _batches[batchId].deposits[account] = FHE.select(transferSuccess, FHE.asEuint64(0), deposit).allowThis().allow(
-            account
-        );
+        _batches[batchId].deposits[account] = FHE
+            .select(FHE.ne(amountTransferred, FHE.asEuint64(0)), FHE.asEuint64(0), deposit)
+            .allowThis()
+            .allow(account);
 
         emit Claimed(batchId, account, amountTransferred);
 
