@@ -38,18 +38,6 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     uint256 private immutable _rate;
 
     mapping(bytes32 unwrapRequestId => UnwrapRequest unwrapRequest) private _unwrapRequests;
-
-    /**
-     * @dev Per-account amount that was paid for (i.e. the underlying was pulled into the wrapper) but that {_mint}
-     * did not actually mint because doing so would have exceeded the {maxTotalSupply}. These amounts are not reflected
-     * in {confidentialBalanceOf} (they can be read with {pendingRefund}) but remain redeemable by the account through
-     * {unwrap}, which consumes them before burning any confidential balance. See {_mintOrIncreasePendingRefund} and
-     * {_burnOrDecreasePendingRefund} for details.
-     *
-     * NOTE: With the default {_checkConfidentialTotalSupply}, wrapping reverts on overflow, so no pending refund is
-     * ever recorded. This bookkeeping only becomes relevant for derived contracts whose overflow handling lets {_mint}
-     * silently cap the minted amount instead of reverting.
-     */
     mapping(address account => euint64 amount) private _pendingRefunds;
 
     error InvalidUnwrapRequest(bytes32 unwrapRequestId);
@@ -206,10 +194,14 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     }
 
     /**
-     * @dev The amount `account` paid for that was not minted because {_update} capped the confidential total supply.
-     * This amount is redeemable through {unwrap}. See {_pendingRefunds}.
+     * @dev The amount `account` paid for that was not minted because {_mint} failed.
+     * This amount is not reflected in {confidentialBalanceOf} but remains redeemable through {unwrap}, which consumes
+     * it before burning any confidential balance. See {_mintOrIncreasePendingRefund} and
+     * {_burnOrDecreasePendingRefund} for details.
      *
-     * NOTE: Returns an uninitialized handle (decrypting to 0) for an `account` that never had a pending refund recorded.
+     * NOTE: With the default {_checkConfidentialTotalSupply}, wrapping reverts on overflow, so no pending refund is
+     * ever recorded. This only becomes relevant for derived contracts whose overflow handling lets {_mint} fail
+     * silently instead of reverting.
      */
     function pendingRefund(address account) public view virtual returns (euint64) {
         return _pendingRefunds[account];
@@ -234,7 +226,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      *
      * When {_mint} caps the minted amount (because minting the full `amount` would exceed {maxTotalSupply}), the
      * difference is added to the {pendingRefund} of `to`, so the underlying tokens already pulled into the wrapper
-     * remain redeemable through {unwrap}. See {_pendingRefunds}.
+     * remain redeemable through {unwrap}.
      */
     function _mintOrIncreasePendingRefund(
         address operator,
@@ -261,7 +253,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * confidential balance. Returns the total amount redeemed (consumed plus burned).
      *
      * Consuming the pending refund first ensures the underlying tokens that were pulled in but never minted (see
-     * {_pendingRefunds}) are released before any confidential balance is burned.
+     * {pendingRefund}) are released before any confidential balance is burned.
      */
     function _burnOrDecreasePendingRefund(
         address operator,

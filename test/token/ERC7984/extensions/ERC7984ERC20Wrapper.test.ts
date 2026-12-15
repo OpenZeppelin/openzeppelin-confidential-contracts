@@ -510,38 +510,26 @@ describe('ERC7984ERC20Wrapper', function () {
   describe('Pending refunds', function () {
     // 18-decimal underlying => rate is 10 ** (18 - 6)
     const rate = 10n ** 12n;
-    const maxConfidentialSupply = 2n ** 64n - 1n;
 
     beforeEach(async function () {
-      // Wrapper whose `_checkConfidentialTotalSupply` is a no-op, so `_update` silently caps the minted amount
-      // instead of reverting on overflow. This is what makes a pending refund observable.
-      this.wrapper = await ethers.deployContract('$ERC7984ERC20WrapperUncheckedSupplyMock', [this.token, name, symbol]);
-
-      // Fund the holder with enough underlying to fill the confidential supply up to its maximum (plus some extra)
-      await this.token.$_mint(this.holder.address, (maxConfidentialSupply + 1000n) * rate);
-      await this.token.connect(this.holder).approve(this.wrapper, ethers.MaxUint256);
-
-      // Bring the confidential total supply up to its maximum
-      await this.wrapper.connect(this.holder).wrap(this.holder.address, maxConfidentialSupply * rate);
+      await this.wrapper.connect(this.holder).wrap(this.holder.address, 1000n * rate);
     });
 
-    it('records the capped amount as a pending refund and keeps it redeemable', async function () {
+    it('records the failed mint as a pending refund and keeps it redeemable', async function () {
       const refund = 100n;
-      const wrapperUnderlyingBefore = await this.token.balanceOf(this.wrapper);
 
-      // Wrapping again overflows the confidential supply: nothing is minted, but the underlying is still pulled in
-      await this.wrapper.connect(this.holder).wrap(this.holder.address, refund * rate);
+      // The mint silently fails: nothing is minted, but the underlying is still pulled in ...
+      await this.wrapper.setSilentlyFailUpdate(true);
+      const wrapTx = this.wrapper.connect(this.holder).wrap(this.holder.address, refund * rate);
+      await expect(wrapTx).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
+      await expect(wrapTx).to.changeTokenBalances(
+        this.token,
+        [this.holder, this.wrapper],
+        [-refund * rate, refund * rate],
+      );
+      await this.wrapper.setSilentlyFailUpdate(false);
 
-      // The confidential balance is unchanged (the mint was capped) ...
-      await expect(
-        fhevm.userDecryptEuint(
-          FhevmType.euint64,
-          await this.wrapper.confidentialBalanceOf(this.holder.address),
-          this.wrapper.target,
-          this.holder,
-        ),
-      ).to.eventually.equal(maxConfidentialSupply);
-      // ... the capped amount is recorded as a pending refund ...
+      // ... and the amount is recorded as a pending refund
       await expect(
         fhevm.userDecryptEuint(
           FhevmType.euint64,
@@ -550,34 +538,28 @@ describe('ERC7984ERC20Wrapper', function () {
           this.holder,
         ),
       ).to.eventually.equal(refund);
-      // ... but the underlying was transferred into the wrapper
-      await expect(this.token.balanceOf(this.wrapper)).to.eventually.equal(wrapperUnderlyingBefore + refund * rate);
 
       // The holder can recover the pending refund through `unwrap` without touching their confidential balance
-      const holderUnderlyingBefore = await this.token.balanceOf(this.holder);
       const encryptedInput = await fhevm
         .createEncryptedInput(this.wrapper.target, this.holder.address)
         .add64(refund)
         .encrypt();
-      await this.wrapper
-        .connect(this.holder)
-        ['unwrap(address,address,bytes32,bytes)'](
-          this.holder,
-          this.holder,
-          encryptedInput.handles[0],
-          encryptedInput.inputProof,
-        );
-      await publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder);
-
-      await expect(this.token.balanceOf(this.holder)).to.eventually.equal(holderUnderlyingBefore + refund * rate);
       await expect(
-        fhevm.userDecryptEuint(
-          FhevmType.euint64,
-          await this.wrapper.confidentialBalanceOf(this.holder.address),
-          this.wrapper.target,
-          this.holder,
-        ),
-      ).to.eventually.equal(maxConfidentialSupply);
+        this.wrapper
+          .connect(this.holder)
+          ['unwrap(address,address,bytes32,bytes)'](
+            this.holder,
+            this.holder,
+            encryptedInput.handles[0],
+            encryptedInput.inputProof,
+          ),
+      ).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
+      await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalances(
+        this.token,
+        [this.holder, this.wrapper],
+        [refund * rate, -refund * rate],
+      );
+
       // the pending refund has been fully consumed
       await expect(
         fhevm.userDecryptEuint(
@@ -591,7 +573,9 @@ describe('ERC7984ERC20Wrapper', function () {
 
     it('consumes the pending refund before burning the confidential balance', async function () {
       const refund = 50n;
+      await this.wrapper.setSilentlyFailUpdate(true);
       await this.wrapper.connect(this.holder).wrap(this.holder.address, refund * rate);
+      await this.wrapper.setSilentlyFailUpdate(false);
       await expect(
         fhevm.userDecryptEuint(
           FhevmType.euint64,
@@ -601,34 +585,30 @@ describe('ERC7984ERC20Wrapper', function () {
         ),
       ).to.eventually.equal(refund);
 
-      // Unwrap more than the pending refund: the excess is burned from the confidential balance
+      // Unwrap more than the pending refund: only the excess is burned from the confidential balance ...
       const unwrapAmount = 80n;
-      const holderUnderlyingBefore = await this.token.balanceOf(this.holder);
       const encryptedInput = await fhevm
         .createEncryptedInput(this.wrapper.target, this.holder.address)
         .add64(unwrapAmount)
         .encrypt();
-      await this.wrapper
-        .connect(this.holder)
-        ['unwrap(address,address,bytes32,bytes)'](
-          this.holder,
-          this.holder,
-          encryptedInput.handles[0],
-          encryptedInput.inputProof,
-        );
-      await publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder);
-
-      // The full requested amount is returned ...
-      await expect(this.token.balanceOf(this.holder)).to.eventually.equal(holderUnderlyingBefore + unwrapAmount * rate);
-      // ... only the part exceeding the pending refund was burned from the confidential balance ...
       await expect(
-        fhevm.userDecryptEuint(
-          FhevmType.euint64,
-          await this.wrapper.confidentialBalanceOf(this.holder.address),
-          this.wrapper.target,
-          this.holder,
-        ),
-      ).to.eventually.equal(maxConfidentialSupply - (unwrapAmount - refund));
+        this.wrapper
+          .connect(this.holder)
+          ['unwrap(address,address,bytes32,bytes)'](
+            this.holder,
+            this.holder,
+            encryptedInput.handles[0],
+            encryptedInput.inputProof,
+          ),
+      ).to.changeConfidentialBalance(this.wrapper, this.holder, -(unwrapAmount - refund));
+
+      // ... but the full requested amount is returned ...
+      await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalances(
+        this.token,
+        [this.holder, this.wrapper],
+        [unwrapAmount * rate, -unwrapAmount * rate],
+      );
+
       // ... and the pending refund has been fully consumed
       await expect(
         fhevm.userDecryptEuint(
@@ -687,7 +667,7 @@ describe('ERC7984ERC20Wrapper', function () {
 async function publicDecryptAndFinalizeUnwrap(wrapper: ERC7984ERC20WrapperMock, caller: HardhatEthersSigner) {
   const [to, amount] = (await wrapper.queryFilter(wrapper.filters.UnwrapRequested()))[0].args;
   const { abiEncodedClearValues, decryptionProof } = await fhevm.publicDecrypt([amount]);
-  await expect(wrapper.connect(caller).finalizeUnwrap(amount, abiEncodedClearValues, decryptionProof))
-    .to.emit(wrapper, 'UnwrapFinalized')
-    .withArgs(to, amount, amount, abiEncodedClearValues);
+  const tx = wrapper.connect(caller).finalizeUnwrap(amount, abiEncodedClearValues, decryptionProof);
+  await expect(tx).to.emit(wrapper, 'UnwrapFinalized').withArgs(to, amount, amount, abiEncodedClearValues);
+  return tx;
 }
