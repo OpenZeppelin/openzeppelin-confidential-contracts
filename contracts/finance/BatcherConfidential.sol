@@ -314,7 +314,15 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     ) external nonReentrantView returns (bytes4) {
         require(msg.sender == address(fromToken()), Unauthorized());
         (, euint64 joinedAmount) = _join(from, amount);
-        _increasePendingRefund(from, FHE.sub(amount, joinedAmount));
+
+        // Track the amount that could not be joined as a pending refund.
+        // Cannot overflow: pending refunds are held by the batcher and bounded by the {fromToken} total supply.
+        euint64 newPendingRefund = FHE.add(pendingRefund(from), FHE.sub(amount, joinedAmount));
+
+        FHE.allowThis(newPendingRefund);
+        FHE.allow(newPendingRefund, from);
+
+        _pendingRefunds[from] = newPendingRefund;
 
         return IERC7984Receiver.onConfidentialTransferReceived.selector;
     }
@@ -453,20 +461,6 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         emit Quit(batchId, account, recipient, sent);
 
         return sent;
-    }
-
-    /**
-     * @dev Adds `amount` to the {pendingRefund} of `account`. Used to track {fromToken} received from `account`
-     * that could not be joined to a batch.
-     */
-    function _increasePendingRefund(address account, euint64 amount) internal virtual {
-        // Cannot overflow: pending refunds are held by the batcher and bounded by the {fromToken} total supply.
-        euint64 newPendingRefund = FHE.add(pendingRefund(account), amount);
-
-        FHE.allowThis(newPendingRefund);
-        FHE.allow(newPendingRefund, account);
-
-        _pendingRefunds[account] = newPendingRefund;
     }
 
     /**
