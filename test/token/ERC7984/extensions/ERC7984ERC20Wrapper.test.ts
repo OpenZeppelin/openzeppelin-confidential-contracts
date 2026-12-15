@@ -1,5 +1,5 @@
 import { ERC7984ERC20WrapperMock } from '../../../../types';
-import { allowHandle } from '../../../helpers/acl';
+import { allowHandle, getAcl } from '../../../helpers/acl';
 import { setOperator } from '../../../helpers/erc7984';
 import { INTERFACE_IDS, INVALID_ID } from '../../../helpers/interface';
 import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
@@ -510,114 +510,151 @@ describe('ERC7984ERC20Wrapper', function () {
   describe('Pending refunds', function () {
     // 18-decimal underlying => rate is 10 ** (18 - 6)
     const rate = 10n ** 12n;
+    const refund = 100n;
 
-    beforeEach(async function () {
-      await this.wrapper.connect(this.holder).wrap(this.holder.address, 1000n * rate);
+    for (const via of ['transfer from', 'callback', 'callback from an operator'] as const) {
+      it(`credits a failed mint to the sender via ${via}`, async function () {
+        const data = ethers.solidityPacked(['address'], [this.recipient.address]);
+        await this.token.connect(this.holder).approve(this.operator, refund * rate);
+
+        await this.wrapper.setSilentlyFailUpdate(true);
+        const tx = {
+          'transfer from': () => this.wrapper.connect(this.holder).wrap(this.recipient.address, refund * rate),
+          callback: () =>
+            this.token
+              .connect(this.holder)
+              ['transferAndCall(address,uint256,bytes)'](this.wrapper, refund * rate, data),
+          'callback from an operator': () =>
+            this.token
+              .connect(this.operator)
+              ['transferFromAndCall(address,address,uint256,bytes)'](this.holder, this.wrapper, refund * rate, data),
+        }[via]();
+
+        // Nothing is minted to the recipient, but the underlying is still pulled in from the sender ...
+        await expect(tx).to.changeConfidentialBalance(this.wrapper, this.recipient, 0);
+        await expect(tx).to.changeTokenBalances(
+          this.token,
+          [this.holder, this.wrapper],
+          [-refund * rate, refund * rate],
+        );
+
+        // ... so the amount is credited to the sender as a pending refund, not to the recipient or the operator ...
+        const pendingRefund = await this.wrapper.pendingRefund(this.holder.address);
+        await expect(
+          fhevm.userDecryptEuint(FhevmType.euint64, pendingRefund, this.wrapper.target, this.holder),
+        ).to.eventually.equal(refund);
+        await expect(this.wrapper.pendingRefund(this.recipient.address)).to.eventually.equal(ethers.ZeroHash);
+        await expect(this.wrapper.pendingRefund(this.operator.address)).to.eventually.equal(ethers.ZeroHash);
+
+        // ... and only the sender is allowed to decrypt it
+        const acl = await getAcl();
+        await expect(acl.persistAllowed(pendingRefund, this.holder)).to.eventually.be.true;
+        await expect(acl.persistAllowed(pendingRefund, this.recipient)).to.eventually.be.false;
+      });
+    }
+
+    it('cannot be claimed without a pending refund', async function () {
+      await expect(this.wrapper.connect(this.recipient).claimRefund(this.recipient))
+        .to.be.revertedWithCustomError(this.wrapper, 'ERC7984NoPendingRefund')
+        .withArgs(this.recipient.address);
     });
 
-    it('records the failed mint as a pending refund and keeps it redeemable', async function () {
-      const refund = 100n;
+    describe('with a pending refund', function () {
+      beforeEach(async function () {
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, 1000n * rate);
 
-      // The mint silently fails: nothing is minted, but the underlying is still pulled in ...
-      await this.wrapper.setSilentlyFailUpdate(true);
-      const wrapTx = this.wrapper.connect(this.holder).wrap(this.holder.address, refund * rate);
-      await expect(wrapTx).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
-      await expect(wrapTx).to.changeTokenBalances(
-        this.token,
-        [this.holder, this.wrapper],
-        [-refund * rate, refund * rate],
-      );
-      await this.wrapper.setSilentlyFailUpdate(false);
+        await this.wrapper.setSilentlyFailUpdate(true);
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, refund * rate);
+        await this.wrapper.setSilentlyFailUpdate(false);
+      });
 
-      // ... and the amount is recorded as a pending refund
-      await expect(
-        fhevm.userDecryptEuint(
-          FhevmType.euint64,
-          await this.wrapper.pendingRefund(this.holder.address),
-          this.wrapper.target,
-          this.holder,
-        ),
-      ).to.eventually.equal(refund);
+      it('is sent to the recipient by claimRefund without burning', async function () {
+        const tx = this.wrapper.connect(this.holder).claimRefund(this.recipient);
+        await expect(tx).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
+        await expect(tx)
+          .to.emit(this.wrapper, 'RefundClaimed')
+          .withArgs(this.holder.address, this.recipient.address, anyValue);
 
-      // The holder can recover the pending refund through `unwrap` without touching their confidential balance
-      const encryptedInput = await fhevm
-        .createEncryptedInput(this.wrapper.target, this.holder.address)
-        .add64(refund)
-        .encrypt();
-      await expect(
-        this.wrapper
-          .connect(this.holder)
-          ['unwrap(address,address,bytes32,bytes)'](
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalances(
+          this.token,
+          [this.recipient, this.wrapper],
+          [refund * rate, -refund * rate],
+        );
+        await expect(this.wrapper.pendingRefund(this.holder.address)).to.eventually.equal(ethers.ZeroHash);
+      });
+
+      it('accumulates across failed mints and is claimed in full', async function () {
+        const secondRefund = 50n;
+
+        // a successful wrap in between does not change the pending refund
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, 10n * rate);
+
+        await this.wrapper.setSilentlyFailUpdate(true);
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, secondRefund * rate);
+        await this.wrapper.setSilentlyFailUpdate(false);
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.wrapper.pendingRefund(this.holder.address),
+            this.wrapper.target,
             this.holder,
-            this.holder,
-            encryptedInput.handles[0],
-            encryptedInput.inputProof,
           ),
-      ).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
-      await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalances(
-        this.token,
-        [this.holder, this.wrapper],
-        [refund * rate, -refund * rate],
-      );
+        ).to.eventually.equal(refund + secondRefund);
 
-      // the pending refund has been fully consumed
-      await expect(
-        fhevm.userDecryptEuint(
-          FhevmType.euint64,
-          await this.wrapper.pendingRefund(this.holder.address),
-          this.wrapper.target,
+        await this.wrapper.connect(this.holder).claimRefund(this.recipient);
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalance(
+          this.token,
+          this.recipient,
+          (refund + secondRefund) * rate,
+        );
+      });
+
+      it('cannot be claimed twice', async function () {
+        await this.wrapper.connect(this.holder).claimRefund(this.holder);
+
+        await expect(this.wrapper.connect(this.holder).claimRefund(this.holder))
+          .to.be.revertedWithCustomError(this.wrapper, 'ERC7984NoPendingRefund')
+          .withArgs(this.holder.address);
+      });
+
+      it('cannot be claimed to the zero address', async function () {
+        await expect(this.wrapper.connect(this.holder).claimRefund(ethers.ZeroAddress))
+          .to.be.revertedWithCustomError(this.wrapper, 'ERC7984InvalidReceiver')
+          .withArgs(ethers.ZeroAddress);
+      });
+
+      it('is not consumed by unwrap', async function () {
+        const unwrapAmount = 80n;
+        const encryptedInput = await fhevm
+          .createEncryptedInput(this.wrapper.target, this.holder.address)
+          .add64(unwrapAmount)
+          .encrypt();
+        await expect(
+          this.wrapper
+            .connect(this.holder)
+            ['unwrap(address,address,bytes32,bytes)'](
+              this.holder,
+              this.holder,
+              encryptedInput.handles[0],
+              encryptedInput.inputProof,
+            ),
+        ).to.changeConfidentialBalance(this.wrapper, this.holder, -unwrapAmount);
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalance(
+          this.token,
           this.holder,
-        ),
-      ).to.eventually.equal(0);
-    });
+          unwrapAmount * rate,
+        );
 
-    it('consumes the pending refund before burning the confidential balance', async function () {
-      const refund = 50n;
-      await this.wrapper.setSilentlyFailUpdate(true);
-      await this.wrapper.connect(this.holder).wrap(this.holder.address, refund * rate);
-      await this.wrapper.setSilentlyFailUpdate(false);
-      await expect(
-        fhevm.userDecryptEuint(
-          FhevmType.euint64,
-          await this.wrapper.pendingRefund(this.holder.address),
-          this.wrapper.target,
-          this.holder,
-        ),
-      ).to.eventually.equal(refund);
-
-      // Unwrap more than the pending refund: only the excess is burned from the confidential balance ...
-      const unwrapAmount = 80n;
-      const encryptedInput = await fhevm
-        .createEncryptedInput(this.wrapper.target, this.holder.address)
-        .add64(unwrapAmount)
-        .encrypt();
-      await expect(
-        this.wrapper
-          .connect(this.holder)
-          ['unwrap(address,address,bytes32,bytes)'](
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.wrapper.pendingRefund(this.holder.address),
+            this.wrapper.target,
             this.holder,
-            this.holder,
-            encryptedInput.handles[0],
-            encryptedInput.inputProof,
           ),
-      ).to.changeConfidentialBalance(this.wrapper, this.holder, -(unwrapAmount - refund));
-
-      // ... but the full requested amount is returned ...
-      await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalances(
-        this.token,
-        [this.holder, this.wrapper],
-        [unwrapAmount * rate, -unwrapAmount * rate],
-      );
-
-      // ... and the pending refund has been fully consumed
-      await expect(
-        fhevm.userDecryptEuint(
-          FhevmType.euint64,
-          await this.wrapper.pendingRefund(this.holder.address),
-          this.wrapper.target,
-          this.holder,
-        ),
-      ).to.eventually.equal(0);
+        ).to.eventually.equal(refund);
+      });
     });
   });
 
