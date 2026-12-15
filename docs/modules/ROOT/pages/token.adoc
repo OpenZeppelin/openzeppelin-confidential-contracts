@@ -114,14 +114,7 @@ Swapping from a non-confidential ERC-20 to a confidential ERC-7984 is simple and
 function wrap(address to, uint256 amount) public virtual override returns (euint64) {
     SafeERC20.safeTransferFrom(IERC20(underlying()), msg.sender, address(this), amount - (amount % rate()));
 
-    euint64 amountToMint = FHE.asEuint64(SafeCast.toUint64(amount / rate()));
-    euint64 wrappedAmount = _mint(msg.sender, to, amountToMint, bytes32(0));
-
-    // credit what could not be minted to the sender as a pending refund
-    euint64 newPendingRefund = FHE.add(pendingRefund(msg.sender), FHE.sub(amountToMint, wrappedAmount));
-    FHE.allowThis(newPendingRefund);
-    FHE.allow(newPendingRefund, msg.sender);
-    _pendingRefunds[msg.sender] = newPendingRefund;
+    euint64 wrappedAmount = _mint(msg.sender, to, FHE.asEuint64(SafeCast.toUint64(amount / rate())), bytes32(0));
 
     emit Wrap(to, amount - (amount % rate()), wrappedAmount);
     if (to != msg.sender) {
@@ -134,7 +127,7 @@ function wrap(address to, uint256 amount) public virtual override returns (euint
 
 The `ERC20` token is simply transferred in, which would revert on failure. We then mint the correct amount of the ERC-7984 by calling the internal `_mint` function with `msg.sender` as the `operator`.
 
-IMPORTANT: Like any confidential transfer, `_mint` does not revert on failure. It returns the amount that was actually minted, which may be lower than requested: for example `0` if the total supply would overflow, or if a pre-transfer hook of xref:api:token.adoc#ERC7984Hooked[`++ERC7984Hooked++`] rejects the mint. The wrapper must process the returned amount, otherwise underlying tokens would be locked in the wrapper with nothing minted in return. It credits the difference to the sender as a pending refund, which the sender can redeem for the underlying tokens with xref:api:token.adoc#ERC7984ERC20Wrapper-claimRefund-address-[`++claimRefund++`].
+IMPORTANT: Like any confidential transfer, `_mint` does not revert on failure. It returns the amount that was actually minted, which may be lower than requested: for example `0` if the total supply would overflow, or if a pre-transfer hook of xref:api:token.adoc#ERC7984Hooked[`++ERC7984Hooked++`] rejects the mint. The wrapper must process the returned amount, for example by sending the difference in underlying tokens back to the sender. Otherwise, underlying tokens are locked in the wrapper with nothing minted in return.
 
 ==== Swap ERC-7984 to ERC-7984
 
