@@ -144,9 +144,7 @@ abstract contract VotesConfidential is Nonces, EIP712, IERC6372, HandleAccessMan
         uint256 expiry,
         bytes calldata signature
     ) public virtual {
-        if (block.timestamp > expiry) {
-            revert VotesExpiredSignature(expiry);
-        }
+        require(block.timestamp <= expiry, VotesExpiredSignature(expiry));
 
         require(
             SignatureChecker.isValidSignatureNowCalldata(
