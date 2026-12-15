@@ -148,15 +148,14 @@ abstract contract VotesConfidential is Nonces, EIP712, IERC6372, HandleAccessMan
             revert VotesExpiredSignature(expiry);
         }
 
-        if (
-            !SignatureChecker.isValidSignatureNowCalldata(
+        require(
+            SignatureChecker.isValidSignatureNowCalldata(
                 delegator,
                 _hashTypedDataV4(keccak256(abi.encode(DELEGATION_TYPEHASH, delegator, delegatee, nonce, expiry))),
                 signature
-            )
-        ) {
-            revert VotesInvalidSignature(delegator);
-        }
+            ),
+            VotesInvalidSignature(delegator)
+        );
 
         _useCheckedNonce(delegator, nonce);
         _delegate(delegator, delegatee);
