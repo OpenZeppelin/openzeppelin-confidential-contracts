@@ -40,17 +40,17 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     mapping(bytes32 unwrapRequestId => UnwrapRequest unwrapRequest) private _unwrapRequests;
 
     /**
-     * @dev Per-holder amount that was paid for (i.e. the underlying was pulled into the wrapper) but that {_mint}
+     * @dev Per-account amount that was paid for (i.e. the underlying was pulled into the wrapper) but that {_mint}
      * did not actually mint because doing so would have exceeded the {maxTotalSupply}. These amounts are not reflected
-     * in {confidentialBalanceOf} (they can be read with {unmintedAmountOf}) but remain redeemable by the holder through
-     * {unwrap}, which consumes them before burning any confidential balance. See {_mintOrIncreaseUnmintedAmount} and
-     * {_burnOrDecreaseUnmintedAmount} for details.
+     * in {confidentialBalanceOf} (they can be read with {pendingRefund}) but remain redeemable by the account through
+     * {unwrap}, which consumes them before burning any confidential balance. See {_mintOrIncreasePendingRefund} and
+     * {_burnOrDecreasePendingRefund} for details.
      *
-     * NOTE: With the default {_checkConfidentialTotalSupply}, wrapping reverts on overflow, so no unminted amount is
+     * NOTE: With the default {_checkConfidentialTotalSupply}, wrapping reverts on overflow, so no pending refund is
      * ever recorded. This bookkeeping only becomes relevant for derived contracts whose overflow handling lets {_mint}
      * silently cap the minted amount instead of reverting.
      */
-    mapping(address holder => euint64 amount) private _unmintedAmounts;
+    mapping(address account => euint64 amount) private _pendingRefunds;
 
     error InvalidUnwrapRequest(bytes32 unwrapRequestId);
     error ERC7984TotalSupplyOverflow();
@@ -206,13 +206,13 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     }
 
     /**
-     * @dev Returns the encrypted amount that `holder` paid for but that was not minted because {_update} capped the
-     * confidential total supply. This amount is redeemable through {unwrap}. See {_unmintedAmounts}.
+     * @dev The amount `account` paid for that was not minted because {_update} capped the confidential total supply.
+     * This amount is redeemable through {unwrap}. See {_pendingRefunds}.
      *
-     * NOTE: Returns an uninitialized handle (decrypting to 0) for a `holder` that never had an unminted amount recorded.
+     * NOTE: Returns an uninitialized handle (decrypting to 0) for an `account` that never had a pending refund recorded.
      */
-    function unmintedAmountOf(address holder) public view virtual returns (euint64) {
-        return _unmintedAmounts[holder];
+    function pendingRefund(address account) public view virtual returns (euint64) {
+        return _pendingRefunds[account];
     }
 
     /**
@@ -229,14 +229,14 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     }
 
     /**
-     * @dev Mints up to `amount` confidential tokens to `to` and records any shortfall as an unminted amount. Returns
+     * @dev Mints up to `amount` confidential tokens to `to` and records any shortfall as a pending refund. Returns
      * the amount actually minted.
      *
      * When {_mint} caps the minted amount (because minting the full `amount` would exceed {maxTotalSupply}), the
-     * difference is added to the unminted balance of `to`, so the underlying tokens already pulled into the wrapper
-     * remain redeemable through {unwrap}. See {_unmintedAmounts}.
+     * difference is added to the {pendingRefund} of `to`, so the underlying tokens already pulled into the wrapper
+     * remain redeemable through {unwrap}. See {_pendingRefunds}.
      */
-    function _mintOrIncreaseUnmintedAmount(
+    function _mintOrIncreasePendingRefund(
         address operator,
         address to,
         euint64 amount
@@ -247,34 +247,33 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         // missing
         euint64 missingAmount = FHE.sub(amount, mintedAmount);
 
-        // update unminted amount
-        euint64 current = _unmintedAmounts[to];
-        euint64 newUnmintedAmount = FHE.add(current, missingAmount);
-        _unmintedAmounts[to] = newUnmintedAmount;
-        FHE.allowThis(newUnmintedAmount);
-        FHE.allow(newUnmintedAmount, to);
+        // update pending refund
+        euint64 newPendingRefund = FHE.add(pendingRefund(to), missingAmount);
+        _pendingRefunds[to] = newPendingRefund;
+        FHE.allowThis(newPendingRefund);
+        FHE.allow(newPendingRefund, to);
 
         return mintedAmount;
     }
 
     /**
-     * @dev Redeems up to `amount` from `from`, consuming the unminted balance first and burning the remainder from the
+     * @dev Redeems up to `amount` from `from`, consuming the {pendingRefund} first and burning the remainder from the
      * confidential balance. Returns the total amount redeemed (consumed plus burned).
      *
-     * Consuming the unminted balance first ensures the underlying tokens that were pulled in but never minted (see
-     * {_unmintedAmounts}) are released before any confidential balance is burned.
+     * Consuming the pending refund first ensures the underlying tokens that were pulled in but never minted (see
+     * {_pendingRefunds}) are released before any confidential balance is burned.
      */
-    function _burnOrDecreaseUnmintedAmount(
+    function _burnOrDecreasePendingRefund(
         address operator,
         address from,
         euint64 amount
     ) internal virtual returns (euint64) {
-        euint64 current = _unmintedAmounts[from];
-        euint64 consumedAmount = FHE.min(current, amount);
-        euint64 newUnmintedAmount = FHE.sub(current, consumedAmount);
-        _unmintedAmounts[from] = newUnmintedAmount;
-        FHE.allowThis(newUnmintedAmount);
-        FHE.allow(newUnmintedAmount, from);
+        euint64 pendingRefund_ = pendingRefund(from);
+        euint64 consumedAmount = FHE.min(pendingRefund_, amount);
+        euint64 newPendingRefund = FHE.sub(pendingRefund_, consumedAmount);
+        _pendingRefunds[from] = newPendingRefund;
+        FHE.allowThis(newPendingRefund);
+        FHE.allow(newPendingRefund, from);
 
         euint64 burnedAmount = _burn(operator, from, FHE.sub(amount, consumedAmount), bytes32(0));
         return FHE.add(consumedAmount, burnedAmount);
@@ -324,7 +323,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * wrap (`msg.sender` for {wrap}, the ERC-1363 `operator` for {onTransferReceived}).
      */
     function _wrap(address operator, address to, uint256 amount) internal virtual returns (euint64) {
-        euint64 wrappedAmountSent = _mintOrIncreaseUnmintedAmount(
+        euint64 wrappedAmountSent = _mintOrIncreasePendingRefund(
             operator,
             to,
             FHE.asEuint64(SafeCast.toUint64(amount / rate()))
@@ -348,8 +347,8 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     ) internal virtual returns (bytes32) {
         require(to != address(0), ERC7984InvalidReceiver(to));
 
-        // Consume from unminted amounts first, then burn the rest, and see how much we actually got
-        euint64 unwrapAmount_ = _burnOrDecreaseUnmintedAmount(operator, from, amount);
+        // Consume the pending refund first, then burn the rest, and see how much we actually got
+        euint64 unwrapAmount_ = _burnOrDecreasePendingRefund(operator, from, amount);
         FHE.makePubliclyDecryptable(unwrapAmount_);
 
         assert(unwrapRequester(euint64.unwrap(unwrapAmount_)) == address(0));
