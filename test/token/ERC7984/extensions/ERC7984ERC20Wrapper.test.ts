@@ -8,6 +8,7 @@ import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
 import { HardhatEthersSigner } from '@nomicfoundation/hardhat-ethers/signers';
 import { time } from '@nomicfoundation/hardhat-network-helpers';
 import { expect } from 'chai';
+import { ContractTransactionResponse } from 'ethers';
 import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
@@ -512,46 +513,59 @@ describe('ERC7984ERC20Wrapper', function () {
     const rate = 10n ** 12n;
     const refund = 100n;
 
-    for (const via of ['transfer from', 'callback', 'callback from an operator'] as const) {
-      it(`credits a failed mint to the sender via ${via}`, async function () {
-        const data = ethers.solidityPacked(['address'], [this.recipient.address]);
-        await this.token.connect(this.holder).approve(this.operator, refund * rate);
-
+    describe('credits a failed mint to the sender', function () {
+      beforeEach(async function () {
         await this.wrapper.setSilentlyFailUpdate(true);
-        const tx = {
-          'transfer from': () => this.wrapper.connect(this.holder).wrap(this.recipient.address, refund * rate),
-          callback: () =>
-            this.token
-              .connect(this.holder)
-              ['transferAndCall(address,uint256,bytes)'](this.wrapper, refund * rate, data),
-          'callback from an operator': () =>
-            this.token
-              .connect(this.operator)
-              ['transferFromAndCall(address,address,uint256,bytes)'](this.holder, this.wrapper, refund * rate, data),
-        }[via]();
-
-        // Nothing is minted to the recipient, but the underlying is still pulled in from the sender ...
-        await expect(tx).to.changeConfidentialBalance(this.wrapper, this.recipient, 0);
-        await expect(tx).to.changeTokenBalances(
-          this.token,
-          [this.holder, this.wrapper],
-          [-refund * rate, refund * rate],
-        );
-
-        // ... so the amount is credited to the sender as a pending refund, not to the recipient or the operator ...
-        const pendingRefund = await this.wrapper.pendingRefund(this.holder.address);
-        await expect(
-          fhevm.userDecryptEuint(FhevmType.euint64, pendingRefund, this.wrapper.target, this.holder),
-        ).to.eventually.equal(refund);
-        await expect(this.wrapper.pendingRefund(this.recipient.address)).to.eventually.equal(ethers.ZeroHash);
-        await expect(this.wrapper.pendingRefund(this.operator.address)).to.eventually.equal(ethers.ZeroHash);
-
-        // ... and only the sender is allowed to decrypt it
-        const acl = await getAcl();
-        await expect(acl.persistAllowed(pendingRefund, this.holder)).to.eventually.be.true;
-        await expect(acl.persistAllowed(pendingRefund, this.recipient)).to.eventually.be.false;
       });
-    }
+
+      it('via wrap', async function () {
+        const tx = this.wrapper.connect(this.holder).wrap(this.recipient.address, refund * rate);
+
+        await expectRefundCreditedToHolder(this, tx);
+      });
+
+      it('via callback', async function () {
+        const tx = this.token
+          .connect(this.holder)
+          ['transferAndCall(address,uint256,bytes)'](this.wrapper, refund * rate, this.recipient.address);
+
+        await expectRefundCreditedToHolder(this, tx);
+      });
+
+      it('via callback from an operator', async function () {
+        await this.token.connect(this.holder).approve(this.operator, refund * rate);
+        const tx = this.token
+          .connect(this.operator)
+          ['transferFromAndCall(address,address,uint256,bytes)'](
+            this.holder,
+            this.wrapper,
+            refund * rate,
+            this.recipient.address,
+          );
+
+        await expectRefundCreditedToHolder(this, tx);
+      });
+
+      // `tx` wraps `refund` from the holder to the recipient while minting fails silently
+      async function expectRefundCreditedToHolder(ctx: Mocha.Context, tx: Promise<ContractTransactionResponse>) {
+        // Nothing is minted to the recipient, but the underlying is still pulled in from the holder ...
+        await expect(tx).to.changeConfidentialBalance(ctx.wrapper, ctx.recipient, 0);
+        await expect(tx).to.changeTokenBalances(ctx.token, [ctx.holder, ctx.wrapper], [-refund * rate, refund * rate]);
+
+        // ... so the amount is credited to the holder as a pending refund, not to the recipient or the operator ...
+        const pendingRefund = await ctx.wrapper.pendingRefund(ctx.holder.address);
+        await expect(
+          fhevm.userDecryptEuint(FhevmType.euint64, pendingRefund, ctx.wrapper.target, ctx.holder),
+        ).to.eventually.equal(refund);
+        await expect(ctx.wrapper.pendingRefund(ctx.recipient.address)).to.eventually.equal(ethers.ZeroHash);
+        await expect(ctx.wrapper.pendingRefund(ctx.operator.address)).to.eventually.equal(ethers.ZeroHash);
+
+        // ... and only the holder is allowed to decrypt it
+        const acl = await getAcl();
+        await expect(acl.persistAllowed(pendingRefund, ctx.holder)).to.eventually.be.true;
+        await expect(acl.persistAllowed(pendingRefund, ctx.recipient)).to.eventually.be.false;
+      }
+    });
 
     it('cannot be claimed without a pending refund', async function () {
       await expect(this.wrapper.connect(this.recipient).claimRefund(this.recipient))
