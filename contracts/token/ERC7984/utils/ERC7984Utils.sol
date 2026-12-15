@@ -3,6 +3,7 @@
 pragma solidity ^0.8.26;
 
 import {euint64} from "@fhevm/solidity/lib/FHE.sol";
+import {LowLevelCall} from "@openzeppelin/contracts/utils/LowLevelCall.sol";
 
 import {IERC7984Receiver} from "../../../interfaces/IERC7984Receiver.sol";
 import {ERC7984} from "../ERC7984.sol";
@@ -10,9 +11,9 @@ import {ERC7984} from "../ERC7984.sol";
 /// @dev Library that provides common {ERC7984} utility functions.
 library ERC7984Utils {
     /**
-     * @dev Performs an acceptance check for the provided `operator` by calling
-     * {IERC7984Receiver-onConfidentialTransferReceived} on the `to` address. The `operator` is generally the address
-     * that initiated the token transfer (i.e. `msg.sender`).
+     * @dev Performs an acceptance check on the `to` address by calling
+     * {IERC7984Receiver-onConfidentialTransferReceived} for a transfer of `amount` from `from` to `to`
+     * initiated by `operator`.
      *
      * The acceptance call is not executed and treated as a no-op if the target address doesn't contain code (i.e. an
      * EOA). Otherwise, the recipient must implement {IERC7984Receiver-onConfidentialTransferReceived} and return the
@@ -38,9 +39,7 @@ library ERC7984Utils {
                     // non-IERC7984Receiver implementer
                     revert ERC7984.ERC7984InvalidReceiver(to);
                 } else {
-                    assembly ("memory-safe") {
-                        revert(add(reason, 0x20), mload(reason))
-                    }
+                    LowLevelCall.bubbleRevert(reason);
                 }
             }
         }

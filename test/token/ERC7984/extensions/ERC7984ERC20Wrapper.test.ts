@@ -1,5 +1,6 @@
 import { ERC7984ERC20WrapperMock } from '../../../../types';
 import { allowHandle } from '../../../helpers/acl';
+import { setOperator } from '../../../helpers/erc7984';
 import { INTERFACE_IDS, INVALID_ID } from '../../../helpers/interface';
 import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 import { FhevmType } from '@fhevm/hardhat-plugin';
@@ -261,7 +262,7 @@ describe('ERC7984ERC20Wrapper', function () {
     it('unwrap full balance', async function () {
       await this.wrapper
         .connect(this.holder)
-        .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address));
+        .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address), '0x');
       await publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder);
 
       await expect(this.token.balanceOf(this.holder)).to.eventually.equal(ethers.parseUnits('1000', 18));
@@ -313,7 +314,7 @@ describe('ERC7984ERC20Wrapper', function () {
         .add64(withdrawalAmount)
         .encrypt();
 
-      await this.wrapper.connect(this.holder).setOperator(this.operator.address, (await time.latest()) + 1000);
+      await setOperator(this.wrapper, this.holder, this.operator.address, (await time.latest()) + 1000);
 
       await this.wrapper
         .connect(this.operator)
@@ -327,6 +328,66 @@ describe('ERC7984ERC20Wrapper', function () {
       await publicDecryptAndFinalizeUnwrap(this.wrapper, this.operator);
 
       await expect(this.token.balanceOf(this.holder)).to.eventually.equal(ethers.parseUnits('1000', 18));
+    });
+
+    describe('via an operator with a limit', function () {
+      // Unwraps `amount` (in wrapped units) from the holder as the operator.
+      const unwrapAsOperator = async function (this: any, amount: bigint) {
+        const encryptedInput = await fhevm
+          .createEncryptedInput(this.wrapper.target, this.operator.address)
+          .add64(amount)
+          .encrypt();
+
+        return this.wrapper
+          .connect(this.operator)
+          ['unwrap(address,address,bytes32,bytes)'](
+            this.holder,
+            this.holder,
+            encryptedInput.handles[0],
+            encryptedInput.inputProof,
+          );
+      };
+
+      const decrypt = async function (this: any, handle: string) {
+        return fhevm.userDecryptEuint(FhevmType.euint64, handle, this.wrapper.target, this.holder);
+      };
+
+      const expectState = async function (this: any, balance: bigint, limit: bigint) {
+        await expect(decrypt.call(this, await this.wrapper.confidentialBalanceOf(this.holder))).to.eventually.equal(
+          balance,
+        );
+        const [, remaining] = await this.wrapper.isOperator(this.holder, this.operator);
+        await expect(decrypt.call(this, remaining)).to.eventually.equal(limit);
+      };
+
+      it('consumes the limit, and an unwrap over the remaining limit burns nothing', async function () {
+        await setOperator(
+          this.wrapper,
+          this.holder,
+          this.operator.address,
+          (await time.latest()) + 1000,
+          ethers.parseUnits('60', 6),
+        );
+
+        await unwrapAsOperator.call(this, ethers.parseUnits('10', 6));
+        await expectState.call(this, ethers.parseUnits('90', 6), ethers.parseUnits('50', 6));
+
+        await unwrapAsOperator.call(this, ethers.parseUnits('60', 6));
+        await expectState.call(this, ethers.parseUnits('90', 6), ethers.parseUnits('50', 6));
+      });
+
+      it('an unwrap over the holder balance burns nothing and leaves the limit untouched', async function () {
+        await setOperator(
+          this.wrapper,
+          this.holder,
+          this.operator.address,
+          (await time.latest()) + 1000,
+          ethers.parseUnits('150', 6),
+        );
+
+        await unwrapAsOperator.call(this, ethers.parseUnits('120', 6));
+        await expectState.call(this, ethers.parseUnits('100', 6), ethers.parseUnits('150', 6));
+      });
     });
 
     it('via an unapproved operator', async function () {
@@ -353,7 +414,7 @@ describe('ERC7984ERC20Wrapper', function () {
       const balanceHandle = await this.wrapper.confidentialBalanceOf(this.holder);
       await allowHandle(this.holder, this.operator, balanceHandle);
 
-      await expect(this.wrapper.connect(this.operator).unwrap(this.holder, this.holder, balanceHandle))
+      await expect(this.wrapper.connect(this.operator).unwrap(this.holder, this.holder, balanceHandle, '0x'))
         .to.be.revertedWithCustomError(this.wrapper, 'ERC7984UnauthorizedSpender')
         .withArgs(this.holder, this.operator);
     });
@@ -361,8 +422,8 @@ describe('ERC7984ERC20Wrapper', function () {
     it('with a value not allowed to sender', async function () {
       const totalSupplyHandle = await this.wrapper.confidentialTotalSupply();
 
-      await expect(this.wrapper.connect(this.recipient).unwrap(this.recipient, this.recipient, totalSupplyHandle))
-        .to.be.revertedWithCustomError(this.wrapper, 'ERC7984UnauthorizedUseOfEncryptedAmount')
+      await expect(this.wrapper.connect(this.recipient).unwrap(this.recipient, this.recipient, totalSupplyHandle, '0x'))
+        .to.be.revertedWithCustomError(this.wrapper, 'SenderNotAllowedToUseHandle')
         .withArgs(totalSupplyHandle, this.recipient);
     });
 
@@ -438,7 +499,7 @@ describe('ERC7984ERC20Wrapper', function () {
       it('is 0 by default', async function () {
         await this.wrapper
           .connect(this.holder)
-          .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address));
+          .unwrap(this.holder, this.holder, await this.wrapper.confidentialBalanceOf(this.holder.address), '0x');
 
         const [, unwrapRequestId] = (await this.wrapper.queryFilter(this.wrapper.filters.UnwrapRequested()))[0].args;
         await expect(this.wrapper.$_unwrapRequestMetadata(unwrapRequestId)).to.eventually.equal(`0x${'00'.repeat(12)}`);
