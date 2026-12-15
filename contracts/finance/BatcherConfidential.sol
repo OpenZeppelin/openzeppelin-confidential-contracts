@@ -301,7 +301,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
 
         // Track the amount that could not be joined as a pending refund.
         // Cannot overflow: pending refunds are held by the batcher and bounded by the {fromToken} total supply.
-        _pendingRefunds[from] = pendingRefund(from).add(amount).sub(joinedAmount).allowThis().allow(from);
+        _pendingRefunds[from] = pendingRefund(from).add(amount.sub(joinedAmount)).allowThis().allow(from);
 
         return IERC7984Receiver.onConfidentialTransferReceived.selector;
     }
