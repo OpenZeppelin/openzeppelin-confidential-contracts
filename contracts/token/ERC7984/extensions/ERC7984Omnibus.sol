@@ -15,6 +15,8 @@ import {ERC7984} from "./../ERC7984.sol";
  * NOTE: There is no onchain accounting for sub-accounts--integrators must track sub-account
  * balances externally.
  *
+ * NOTE: Omnibus transfers do not call {IERC7984Receiver-onConfidentialTransferReceived} on `omnibusTo`.
+ *
  * NOTE: To use existing handles for the sender, recipient and amount, pass them (see {HandleHelper-toExternal}) with an empty
  * `inputProof`. The caller *must* already be allowed by ACL for each handle.
  */
@@ -71,44 +73,6 @@ abstract contract ERC7984Omnibus is ERC7984 {
         return _confidentialTransferFromOmnibus(omnibusFrom, omnibusTo, sender, recipient, amount);
     }
 
-    /// @dev Wraps the {confidentialTransferAndCall-address-externalEuint64-bytes-bytes} function and emits the {OmnibusConfidentialTransfer} event.
-    function confidentialTransferAndCallOmnibus(
-        address omnibusTo,
-        externalEaddress externalSender,
-        externalEaddress externalRecipient,
-        externalEuint64 externalAmount,
-        bytes calldata inputProof,
-        bytes calldata data
-    ) public virtual returns (euint64) {
-        return
-            confidentialTransferFromAndCallOmnibus(
-                msg.sender,
-                omnibusTo,
-                externalSender,
-                externalRecipient,
-                externalAmount,
-                inputProof,
-                data
-            );
-    }
-
-    /// @dev Wraps the {confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes} function and emits the {OmnibusConfidentialTransfer} event.
-    function confidentialTransferFromAndCallOmnibus(
-        address omnibusFrom,
-        address omnibusTo,
-        externalEaddress externalSender,
-        externalEaddress externalRecipient,
-        externalEuint64 externalAmount,
-        bytes calldata inputProof,
-        bytes calldata data
-    ) public virtual returns (euint64) {
-        eaddress sender = FHE.fromExternal(externalSender, inputProof);
-        eaddress recipient = FHE.fromExternal(externalRecipient, inputProof);
-        euint64 amount = FHE.fromExternal(externalAmount, inputProof);
-
-        return _confidentialTransferFromAndCallOmnibus(omnibusFrom, omnibusTo, sender, recipient, amount, data);
-    }
-
     /// @dev Handles the ACL allowances, does the transfer without a callback, and emits {OmnibusConfidentialTransfer}.
     function _confidentialTransferFromOmnibus(
         address omnibusFrom,
@@ -131,39 +95,6 @@ abstract contract ERC7984Omnibus is ERC7984 {
             amount.toExternal(),
             Calldata.emptyBytes()
         );
-        emit OmnibusConfidentialTransfer(omnibusFrom, omnibusTo, sender, recipient, transferred);
-        return transferred;
-    }
-
-    /// @dev Handles the ACL allowances, does the transfer with a callback, and emits {OmnibusConfidentialTransfer}.
-    function _confidentialTransferFromAndCallOmnibus(
-        address omnibusFrom,
-        address omnibusTo,
-        eaddress sender,
-        eaddress recipient,
-        euint64 amount,
-        bytes calldata data
-    ) internal virtual returns (euint64) {
-        FHE.allowThis(sender);
-        FHE.allow(sender, omnibusFrom);
-        FHE.allow(sender, omnibusTo);
-
-        FHE.allowThis(recipient);
-        FHE.allow(recipient, omnibusFrom);
-        FHE.allow(recipient, omnibusTo);
-
-        euint64 transferred = confidentialTransferFromAndCall(
-            omnibusFrom,
-            omnibusTo,
-            amount.toExternal(),
-            Calldata.emptyBytes(),
-            data
-        );
-
-        FHE.allowThis(transferred);
-        FHE.allow(transferred, omnibusFrom);
-        FHE.allow(transferred, omnibusTo);
-
         emit OmnibusConfidentialTransfer(omnibusFrom, omnibusTo, sender, recipient, transferred);
         return transferred;
     }
