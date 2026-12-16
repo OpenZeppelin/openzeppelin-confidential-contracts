@@ -31,10 +31,11 @@ import {ERC7984} from "./../ERC7984.sol";
  * WARNING: Contracts that wrap, either through {wrap} or an `ERC1363` transfer, may only assume that minting never
  * fails silently after analyzing the wrapper they use (its hooks, modules and overrides). Contracts that accept
  * arbitrary wrappers must state this assumption as a requirement on the wrappers they are used with. Otherwise,
- * they must handle failed mints: account only for the amount actually minted, and redeem their {pendingRefund} by
- * calling {claimRefund} and finalizing the resulting unwrap request with {finalizeUnwrap}.
+ * they must handle failed mints
  */
 abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363Receiver {
+    using FHE for *;
+
     struct UnwrapRequest {
         address recipient;
         bytes12 metadata;
@@ -294,9 +295,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         // Cannot overflow: {_checkConfidentialTotalSupply} reverts in cleartext once the underlying held by the
         // wrapper (pending refunds included) exceeds {maxTotalSupply}. Overrides that relax that check must handle
         // overflow here.
-        euint64 newPendingRefund = FHE.add(pendingRefund(from), FHE.sub(amountToMint, wrappedAmountSent));
-        FHE.allowThis(newPendingRefund);
-        FHE.allow(newPendingRefund, from);
+        euint64 newPendingRefund = pendingRefund(from).add(amountToMint.sub(wrappedAmountSent)).allowThis().allow(from);
         _pendingRefunds[from] = newPendingRefund;
 
         emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
