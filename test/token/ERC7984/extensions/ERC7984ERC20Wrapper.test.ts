@@ -583,6 +583,16 @@ describe('ERC7984ERC20Wrapper', function () {
       });
 
       it('is sent to the recipient by claimRefund without burning', async function () {
+        // the failed mint did not add to the supply
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.wrapper.confidentialTotalSupply(),
+            this.wrapper.target,
+            this.holder,
+          ),
+        ).to.eventually.equal(1000n);
+
         const tx = this.wrapper.connect(this.holder).claimRefund(this.recipient);
         await expect(tx).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
         await expect(tx)
