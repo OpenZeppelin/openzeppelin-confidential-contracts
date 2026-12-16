@@ -24,7 +24,8 @@ import {HandleHelper} from "./../utils/HandleHelper.sol";
  *
  * Developers must implement the virtual function {_executeRoute} to perform the batch's route. This function is called
  * once the batch deposits are unwrapped into the underlying tokens. The function should swap the underlying {fromToken} for
- * underlying {toToken}. If an issue is encountered, the function should return {ExecuteOutcome.Cancel} to cancel the batch.
+ * underlying {toToken}. If an issue is encountered, the function should return {ExecuteOutcome.Cancel} to cancel the batch,
+ * after recovering any underlying {fromToken} the route has already spent.
  *
  * Developers must also implement the virtual function {routeDescription} to provide a human readable description of the batch's route.
  *
@@ -59,7 +60,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     enum ExecuteOutcome {
         Complete, // Route execution is complete. Full balance of underlying {toToken} is assigned to the batch.
         Partial, // Route execution is incomplete and will be called again. Intermediate steps *must* not result in underlying {toToken} being transferred into the batcher.
-        Cancel // Route execution failed. Batch is canceled. Underlying {fromToken} is rewrapped.
+        Cancel // Route execution failed. Batch is canceled. The batch's full amount of underlying {fromToken} is rewrapped.
     }
 
     struct Batch {
@@ -255,7 +256,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
             emit BatchFinalized(batchId, exchangeRate_);
         } else if (outcome == ExecuteOutcome.Cancel) {
             // rewrap tokens so that users can quit and receive their original deposit back.
-            // This assumes that the unwrap was successful and that the batch has not executed any route logic.
+            // This assumes that the unwrap was successful and that the route recovered any underlying it spent.
             fromToken().wrap(address(this), unwrapAmountCleartext * fromToken().rate());
             _batches[batchId].canceled = true;
 
@@ -477,6 +478,11 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
      * - The exchange rate must pass {_validateExchangeRate}
      *
      * Where `swappedAmount` is the batcher's balance of underlying {toToken} after route execution.
+     *
+     * Returning `ExecuteOutcome.Cancel` rewraps the batch's full unwrapped amount (`amount * fromToken().rate()`) of
+     * underlying {fromToken}. If the route spent any of it, in this call or a previous `ExecuteOutcome.Partial` step, it
+     * must recover the full amount before returning `ExecuteOutcome.Cancel`. Otherwise, the rewrap consumes underlying
+     * {fromToken} held for other batches, or reverts if the batcher does not hold enough.
      * ====
      */
     function _executeRoute(uint256 batchId, uint256 amount) internal virtual returns (ExecuteOutcome);
