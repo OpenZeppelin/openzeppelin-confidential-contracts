@@ -40,9 +40,10 @@ import {HandleHelper} from "./../utils/HandleHelper.sol";
  * NOTE: The batcher could be used to maintain confidentiality of deposits--by default there are no confidentiality guarantees.
  * If desired, developers should consider restricting certain functions to increase confidentiality.
  *
- * WARNING: The {toToken} and {fromToken} must be carefully inspected to ensure proper capacity is maintained. If {toToken} or
- * {fromToken} are filled--resulting in denial of service--batches could get bricked. The batcher would be unable to wrap
- * underlying tokens into {toToken}. Further, if {fromToken} is also filled, cancellation would also fail on rewrap.
+ * WARNING: The batcher assumes that wrapping into {toToken} and {fromToken} always mints the full amount. If either
+ * wrapper is full, wrapping reverts and batches could get bricked: the batcher would be unable to wrap underlying
+ * tokens into {toToken}, and if {fromToken} is also full, cancellation would fail on rewrap. Wrappers whose minting
+ * can fail silently (see {ERC7984ERC20Wrapper}) are not supported, since the batcher does not claim pending refunds.
  */
 abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Receiver {
     using HandleHelper for euint64;
