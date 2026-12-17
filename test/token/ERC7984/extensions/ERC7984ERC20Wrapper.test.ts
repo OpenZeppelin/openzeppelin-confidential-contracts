@@ -1,5 +1,5 @@
 import { ERC7984ERC20WrapperMock } from '../../../../types';
-import { allowHandle } from '../../../helpers/acl';
+import { allowHandle, getAcl } from '../../../helpers/acl';
 import { setOperator } from '../../../helpers/erc7984';
 import { INTERFACE_IDS, INVALID_ID } from '../../../helpers/interface';
 import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
@@ -8,6 +8,7 @@ import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
 import { HardhatEthersSigner } from '@nomicfoundation/hardhat-ethers/signers';
 import { time } from '@nomicfoundation/hardhat-network-helpers';
 import { expect } from 'chai';
+import { ContractTransactionResponse } from 'ethers';
 import { ethers, fhevm } from 'hardhat';
 
 const name = 'ConfidentialFungibleToken';
@@ -507,6 +508,170 @@ describe('ERC7984ERC20Wrapper', function () {
     });
   });
 
+  describe('Pending refunds', function () {
+    // 18-decimal underlying => rate is 10 ** (18 - 6)
+    const rate = 10n ** 12n;
+    const refund = 100n;
+
+    describe('credits a failed mint to the sender', function () {
+      beforeEach(async function () {
+        await this.wrapper.setSilentlyFailUpdate(true);
+      });
+
+      it('via wrap', async function () {
+        const tx = this.wrapper.connect(this.holder).wrap(this.recipient.address, refund * rate);
+
+        await expectRefundCreditedToHolder(this, tx);
+      });
+
+      it('via callback', async function () {
+        const tx = this.token
+          .connect(this.holder)
+          ['transferAndCall(address,uint256,bytes)'](this.wrapper, refund * rate, this.recipient.address);
+
+        await expectRefundCreditedToHolder(this, tx);
+      });
+
+      it('via callback from an operator', async function () {
+        await this.token.connect(this.holder).approve(this.operator, refund * rate);
+        const tx = this.token
+          .connect(this.operator)
+          ['transferFromAndCall(address,address,uint256,bytes)'](
+            this.holder,
+            this.wrapper,
+            refund * rate,
+            this.recipient.address,
+          );
+
+        await expectRefundCreditedToHolder(this, tx);
+      });
+
+      // `tx` wraps `refund` from the holder to the recipient while minting fails silently
+      async function expectRefundCreditedToHolder(ctx: Mocha.Context, tx: Promise<ContractTransactionResponse>) {
+        // Nothing is minted to the recipient, but the underlying is still pulled in from the holder ...
+        await expect(tx).to.changeConfidentialBalance(ctx.wrapper, ctx.recipient, 0);
+        await expect(tx).to.changeTokenBalances(ctx.token, [ctx.holder, ctx.wrapper], [-refund * rate, refund * rate]);
+
+        // ... so the amount is credited to the holder as a pending refund, not to the recipient or the operator ...
+        const pendingRefund = await ctx.wrapper.pendingRefund(ctx.holder.address);
+        await expect(
+          fhevm.userDecryptEuint(FhevmType.euint64, pendingRefund, ctx.wrapper.target, ctx.holder),
+        ).to.eventually.equal(refund);
+        await expect(ctx.wrapper.pendingRefund(ctx.recipient.address)).to.eventually.equal(ethers.ZeroHash);
+        await expect(ctx.wrapper.pendingRefund(ctx.operator.address)).to.eventually.equal(ethers.ZeroHash);
+
+        // ... and only the holder is allowed to decrypt it
+        const acl = await getAcl();
+        await expect(acl.persistAllowed(pendingRefund, ctx.holder)).to.eventually.be.true;
+        await expect(acl.persistAllowed(pendingRefund, ctx.recipient)).to.eventually.be.false;
+      }
+    });
+
+    it('cannot be claimed without a pending refund', async function () {
+      await expect(this.wrapper.connect(this.recipient).claimRefund(this.recipient))
+        .to.be.revertedWithCustomError(this.wrapper, 'ERC7984NoPendingRefund')
+        .withArgs(this.recipient.address);
+    });
+
+    describe('with a pending refund', function () {
+      beforeEach(async function () {
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, 1000n * rate);
+
+        await this.wrapper.setSilentlyFailUpdate(true);
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, refund * rate);
+        await this.wrapper.setSilentlyFailUpdate(false);
+      });
+
+      it('is sent to the recipient by claimRefund without burning', async function () {
+        const tx = this.wrapper.connect(this.holder).claimRefund(this.recipient);
+        await expect(tx).to.changeConfidentialBalance(this.wrapper, this.holder, 0);
+        await expect(tx)
+          .to.emit(this.wrapper, 'RefundClaimed')
+          .withArgs(this.holder.address, this.recipient.address, anyValue);
+
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalances(
+          this.token,
+          [this.recipient, this.wrapper],
+          [refund * rate, -refund * rate],
+        );
+        await expect(this.wrapper.pendingRefund(this.holder.address)).to.eventually.equal(ethers.ZeroHash);
+      });
+
+      it('accumulates across failed mints and is claimed in full', async function () {
+        const secondRefund = 50n;
+
+        // a successful wrap in between does not change the pending refund
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, 10n * rate);
+
+        await this.wrapper.setSilentlyFailUpdate(true);
+        await this.wrapper.connect(this.holder).wrap(this.holder.address, secondRefund * rate);
+        await this.wrapper.setSilentlyFailUpdate(false);
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.wrapper.pendingRefund(this.holder.address),
+            this.wrapper.target,
+            this.holder,
+          ),
+        ).to.eventually.equal(refund + secondRefund);
+
+        await this.wrapper.connect(this.holder).claimRefund(this.recipient);
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalance(
+          this.token,
+          this.recipient,
+          (refund + secondRefund) * rate,
+        );
+      });
+
+      it('cannot be claimed twice', async function () {
+        await this.wrapper.connect(this.holder).claimRefund(this.holder);
+
+        await expect(this.wrapper.connect(this.holder).claimRefund(this.holder))
+          .to.be.revertedWithCustomError(this.wrapper, 'ERC7984NoPendingRefund')
+          .withArgs(this.holder.address);
+      });
+
+      it('cannot be claimed to the zero address', async function () {
+        await expect(this.wrapper.connect(this.holder).claimRefund(ethers.ZeroAddress))
+          .to.be.revertedWithCustomError(this.wrapper, 'ERC7984InvalidReceiver')
+          .withArgs(ethers.ZeroAddress);
+      });
+
+      it('is not consumed by unwrap', async function () {
+        const unwrapAmount = 80n;
+        const encryptedInput = await fhevm
+          .createEncryptedInput(this.wrapper.target, this.holder.address)
+          .add64(unwrapAmount)
+          .encrypt();
+        await expect(
+          this.wrapper
+            .connect(this.holder)
+            ['unwrap(address,address,bytes32,bytes)'](
+              this.holder,
+              this.holder,
+              encryptedInput.handles[0],
+              encryptedInput.inputProof,
+            ),
+        ).to.changeConfidentialBalance(this.wrapper, this.holder, -unwrapAmount);
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalance(
+          this.token,
+          this.holder,
+          unwrapAmount * rate,
+        );
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.wrapper.pendingRefund(this.holder.address),
+            this.wrapper.target,
+            this.holder,
+          ),
+        ).to.eventually.equal(refund);
+      });
+    });
+  });
+
   describe('Initialization', function () {
     describe('decimals', function () {
       it('when underlying has 6 decimals', async function () {
@@ -553,7 +718,7 @@ describe('ERC7984ERC20Wrapper', function () {
 async function publicDecryptAndFinalizeUnwrap(wrapper: ERC7984ERC20WrapperMock, caller: HardhatEthersSigner) {
   const [to, amount] = (await wrapper.queryFilter(wrapper.filters.UnwrapRequested()))[0].args;
   const { abiEncodedClearValues, decryptionProof } = await fhevm.publicDecrypt([amount]);
-  await expect(wrapper.connect(caller).finalizeUnwrap(amount, abiEncodedClearValues, decryptionProof))
-    .to.emit(wrapper, 'UnwrapFinalized')
-    .withArgs(to, amount, amount, abiEncodedClearValues);
+  const tx = wrapper.connect(caller).finalizeUnwrap(amount, abiEncodedClearValues, decryptionProof);
+  await expect(tx).to.emit(wrapper, 'UnwrapFinalized').withArgs(to, amount, amount, abiEncodedClearValues);
+  return tx;
 }

@@ -22,12 +22,20 @@ import {ERC7984} from "./../ERC7984.sol";
  * WARNING: Minting assumes the full amount of the underlying token transfer has been received, hence some non-standard
  * tokens such as fee-on-transfer or other deflationary-type tokens are not supported by this wrapper.
  *
- * WARNING: This wrapper assumes that all minting activity will succeed. Any overrides to the {_mint} or
- * {_update} functions must ensure they do not cause wrapping to fail silently. This extension should not be
- * combined with {ERC7984Hooked} modules that may silently fail such as {ERC7984BalanceCapHookModule} and
- * {ERC7984HolderCapHookModule}.
+ * NOTE: Minting can fail silently, for example when an {ERC7984Hooked} module such as {ERC7984BalanceCapHookModule}
+ * or {ERC7984HolderCapHookModule} rejects it. Without such modules or overrides of {_update} or
+ * {_checkConfidentialTotalSupply}, it cannot: a total supply overflow reverts. Any amount that is not minted when
+ * wrapping is credited to the sender of the underlying tokens as a {pendingRefund}, which can be redeemed for the
+ * underlying tokens with {claimRefund}.
+ *
+ * WARNING: Contracts that wrap, either through {wrap} or an `ERC1363` transfer, may only assume that minting never
+ * fails silently after analyzing the wrapper they use (its hooks, modules and overrides). Contracts that accept
+ * arbitrary wrappers must state this assumption as a requirement on the wrappers they are used with. Otherwise,
+ * they must handle failed mints
  */
 abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363Receiver {
+    using FHE for *;
+
     struct UnwrapRequest {
         address recipient;
         bytes12 metadata;
@@ -38,10 +46,15 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     uint256 private immutable _rate;
 
     mapping(bytes32 unwrapRequestId => UnwrapRequest unwrapRequest) private _unwrapRequests;
+    mapping(address account => euint64 amount) private _pendingRefunds;
+
+    /// @dev Emitted when `account` claims its pending refund of `amount`, to be sent to `recipient` as underlying.
+    event RefundClaimed(address indexed account, address indexed recipient, euint64 amount);
 
     error InvalidUnwrapRequest(bytes32 unwrapRequestId);
     error ERC7984TotalSupplyOverflow();
     error ERC7984InvalidTransferReceivedData();
+    error ERC7984NoPendingRefund(address account);
 
     constructor(IERC20 underlying_) {
         _underlying = underlying_;
@@ -61,6 +74,9 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * @dev `ERC1363` callback function which wraps tokens to the address resolved by
      * {_getOnTransferReceivedWrapRecipient}. This function refunds any excess tokens sent beyond the nearest
      * multiple of {rate} to `from`. See {wrap} for more details on wrapping tokens.
+     *
+     * Any amount that is not minted is added to the {pendingRefund} of `from` (the account that sent the underlying
+     * tokens).
      */
     function onTransferReceived(
         address operator,
@@ -73,7 +89,7 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
 
         // mint confidential token
         address to = _getOnTransferReceivedWrapRecipient(operator, from, data);
-        _wrap(operator, to, amount);
+        _wrap(operator, from, to, amount);
 
         // transfer excess back to the sender
         uint256 excess = amount % rate();
@@ -88,12 +104,13 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * `amount / rate()` confidential tokens are sent. The amount transferred in is rounded down to the nearest
      * multiple of {rate}.
      *
-     * Returns the amount of wrapped token sent.
+     * Returns the amount of wrapped token sent. Any amount that is not minted is added to the {pendingRefund} of the
+     * caller.
      */
     function wrap(address to, uint256 amount) public virtual override returns (euint64) {
         SafeERC20.safeTransferFrom(IERC20(underlying()), msg.sender, address(this), amount - (amount % rate()));
 
-        euint64 wrappedAmount = _wrap(msg.sender, to, amount);
+        euint64 wrappedAmount = _wrap(msg.sender, msg.sender, to, amount);
         if (to != msg.sender) {
             FHE.allowTransient(wrappedAmount, msg.sender);
         }
@@ -113,6 +130,16 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         bytes calldata inputProof
     ) public virtual returns (bytes32) {
         return _unwrap(msg.sender, from, to, FHE.fromExternal(encryptedAmount, inputProof), bytes12(0));
+    }
+
+    /**
+     * @dev Claims the caller's {pendingRefund} in full by creating an unwrap request for it, which sends the refunded
+     * underlying tokens to `recipient`. Returns the unwrap request id. See {_claimRefund}.
+     *
+     * NOTE: The unwrap request created by this function must be finalized by calling {finalizeUnwrap}.
+     */
+    function claimRefund(address recipient) public virtual returns (bytes32) {
+        return _claimRefund(msg.sender, recipient);
     }
 
     /// @inheritdoc IERC7984ERC20Wrapper
@@ -193,6 +220,14 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     }
 
     /**
+     * @dev The amount `account` paid for that was not minted because {_mint} failed.
+     * This amount is not reflected in {confidentialBalanceOf} but remains redeemable through {claimRefund}. See {_wrap}.
+     */
+    function pendingRefund(address account) public view virtual returns (euint64) {
+        return _pendingRefunds[account];
+    }
+
+    /**
      * @dev This function must revert if the new {confidentialTotalSupply} is invalid (overflow occurred).
      *
      * NOTE: Overflow can be detected here since the wrapper holdings are non-confidential. In other cases, it may be impossible
@@ -246,10 +281,23 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     /**
      * @dev Internal logic for handling wrapping of tokens. Sourcing of the underlying token must be handled by the caller.
      * The `amount` parameter is the amount of underlying tokens to wrap. `operator` is the account that initiated the
-     * wrap (`msg.sender` for {wrap}, the ERC-1363 `operator` for {onTransferReceived}).
+     * wrap (`msg.sender` for {wrap}, the ERC-1363 `operator` for {onTransferReceived}) and `from` is the account that
+     * sent the underlying tokens (`msg.sender` for {wrap}, the ERC-1363 `from` for {onTransferReceived}).
+     *
+     * Any amount that {_mint} fails to mint to `to` is added to the {pendingRefund} of `from`, so the underlying tokens
+     * already pulled into the wrapper remain redeemable through {claimRefund}.
      */
-    function _wrap(address operator, address to, uint256 amount) internal virtual returns (euint64) {
-        euint64 wrappedAmountSent = _mint(operator, to, FHE.asEuint64(SafeCast.toUint64(amount / rate())), bytes32(0));
+    function _wrap(address operator, address from, address to, uint256 amount) internal virtual returns (euint64) {
+        euint64 amountToMint = FHE.asEuint64(SafeCast.toUint64(amount / rate()));
+        euint64 wrappedAmountSent = _mint(operator, to, amountToMint, bytes32(0));
+
+        // credit what could not be minted to the sender of the underlying tokens.
+        // Cannot overflow: {_checkConfidentialTotalSupply} reverts in cleartext once the underlying held by the
+        // wrapper (pending refunds included) exceeds {maxTotalSupply}. Overrides that relax that check must handle
+        // overflow here.
+        euint64 newPendingRefund = pendingRefund(from).add(amountToMint.sub(wrappedAmountSent)).allowThis().allow(from);
+        _pendingRefunds[from] = newPendingRefund;
+
         emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
 
         return wrappedAmountSent;
@@ -267,21 +315,54 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         euint64 amount,
         bytes12 unwrapMetadata
     ) internal virtual returns (bytes32) {
-        require(to != address(0), ERC7984InvalidReceiver(to));
-
         // try to burn on behalf of `from`, see how much we actually got
         euint64 unwrapAmount_ = _burn(operator, from, amount, bytes32(0));
-        FHE.makePubliclyDecryptable(unwrapAmount_);
 
-        assert(unwrapRequester(euint64.unwrap(unwrapAmount_)) == address(0));
+        return _createUnwrapRequest(to, unwrapAmount_, unwrapMetadata);
+    }
+
+    /**
+     * @dev Claims the full {pendingRefund} of `account` by creating an unwrap request for it, which sends the refunded
+     * underlying tokens to `recipient`. Returns the unwrap request id.
+     *
+     * Requirements:
+     *
+     * * `account` must have a pending refund recorded, i.e. it sent underlying tokens to wrap since its last claim.
+     */
+    function _claimRefund(address account, address recipient) internal virtual returns (bytes32) {
+        euint64 refund = pendingRefund(account);
+        require(FHE.isInitialized(refund), ERC7984NoPendingRefund(account));
+        _pendingRefunds[account] = euint64.wrap(0);
+
+        bytes32 unwrapRequestId = _createUnwrapRequest(recipient, refund, bytes12(0));
+        emit RefundClaimed(account, recipient, refund);
+
+        return unwrapRequestId;
+    }
+
+    /**
+     * @dev Creates an unwrap request for `amount`, which sends `amount * rate()` underlying tokens to `to` once
+     * finalized with {finalizeUnwrap}. Returns the unwrap request id. The caller must have taken `amount` out of
+     * the confidential supply or out of a {pendingRefund}.
+     */
+    function _createUnwrapRequest(
+        address to,
+        euint64 amount,
+        bytes12 unwrapMetadata
+    ) internal virtual returns (bytes32) {
+        require(to != address(0), ERC7984InvalidReceiver(to));
+
+        FHE.makePubliclyDecryptable(amount);
+
+        assert(unwrapRequester(euint64.unwrap(amount)) == address(0));
 
         // WARNING: Directly using the cipher-text as the unwrap request id assumes that
         // cipher-texts are unique--this holds here but is not always true. Be cautious when assuming
         // cipher-text uniqueness.
-        bytes32 unwrapRequestId = euint64.unwrap(unwrapAmount_);
+        bytes32 unwrapRequestId = euint64.unwrap(amount);
         _unwrapRequests[unwrapRequestId] = UnwrapRequest({recipient: to, metadata: unwrapMetadata});
 
-        emit UnwrapRequested(to, unwrapRequestId, unwrapAmount_);
+        emit UnwrapRequested(to, unwrapRequestId, amount);
         return unwrapRequestId;
     }
 
