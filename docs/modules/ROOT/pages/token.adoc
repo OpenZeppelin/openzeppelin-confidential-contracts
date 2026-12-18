@@ -107,27 +107,26 @@ Swapping is one of the most primitive use-cases for fungible tokens. Below are e
 
 ==== Swap ERC-20 to ERC-7984
 
-Swapping from a non-confidential ERC-20 to a confidential ERC-7984 is simple and actually done within the `ERC7984ERC20Wrapper`. See the excerpt from the `wrap` function below.
+Swapping from a non-confidential ERC-20 to a confidential ERC-7984 is simple and actually done within the `ERC7984ERC20Wrapper`. The `wrap` function transfers the `ERC20` tokens in, which would revert on failure, and then calls the internal `_wrap` function. See the excerpt from `_wrap` below.
 
 [source,solidity]
 ----
-function wrap(address to, uint256 amount) public virtual override returns (euint64) {
-    SafeERC20.safeTransferFrom(IERC20(underlying()), msg.sender, address(this), amount - (amount % rate()));
+function _wrap(address operator, address from, address to, uint256 amount) internal virtual returns (euint64) {
+    euint64 amountToMint = FHE.asEuint64(SafeCast.toUint64(amount / rate()));
+    euint64 wrappedAmountSent = _mint(operator, to, amountToMint, bytes32(0));
 
-    euint64 wrappedAmount = _mint(msg.sender, to, FHE.asEuint64(SafeCast.toUint64(amount / rate())), bytes32(0));
+    euint64 newPendingRefund = pendingRefund(from).add(amountToMint.sub(wrappedAmountSent)).allowThis().allow(from);
+    _pendingRefunds[from] = newPendingRefund;
 
-    emit Wrap(to, amount - (amount % rate()), wrappedAmount);
-    if (to != msg.sender) {
-        FHE.allowTransient(wrappedAmount, msg.sender);
-    }
+    emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
 
-    return wrappedAmount;
+    return wrappedAmountSent;
 }
 ----
 
-The `ERC20` token is simply transferred in, which would revert on failure. We then mint the correct amount of the ERC-7984 by calling the internal `_mint` function with `msg.sender` as the `operator`.
+We mint the correct amount of the ERC-7984 by calling the internal `_mint` function with the account that initiated the wrap as the `operator`.
 
-IMPORTANT: Like any confidential transfer, `_mint` does not revert on failure. It returns the amount that was actually minted, which may be lower than requested: for example `0` if the total supply would overflow, or if a pre-transfer hook of xref:api:token.adoc#ERC7984Hooked[`++ERC7984Hooked++`] rejects the mint. The wrapper must process the returned amount, for example by sending the difference in underlying tokens back to the sender. Otherwise, underlying tokens are locked in the wrapper with nothing minted in return.
+IMPORTANT: Like any confidential transfer, `_mint` does not revert on failure. It returns the amount that was actually minted, which may be lower than requested: for example `0` if the total supply would overflow, or if a pre-transfer hook of xref:api:token.adoc#ERC7984Hooked[`++ERC7984Hooked++`] rejects the mint. The wrapper must process the returned amount, otherwise underlying tokens are locked in the wrapper with nothing minted in return. `ERC7984ERC20Wrapper` credits the difference to `from`, the account that sent the underlying tokens, as a pending refund that can be redeemed for the underlying tokens with `claimRefund`.
 
 ==== Swap ERC-7984 to ERC-7984
 
