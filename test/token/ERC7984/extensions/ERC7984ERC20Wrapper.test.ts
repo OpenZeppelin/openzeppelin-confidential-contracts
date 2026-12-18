@@ -521,7 +521,7 @@ describe('ERC7984ERC20Wrapper', function () {
       it('via wrap', async function () {
         const tx = this.wrapper.connect(this.holder).wrap(this.recipient.address, refund * rate);
 
-        await expectRefundCreditedToHolder(this, tx);
+        await afterCheck(this, tx);
       });
 
       it('via callback', async function () {
@@ -529,7 +529,7 @@ describe('ERC7984ERC20Wrapper', function () {
           .connect(this.holder)
           ['transferAndCall(address,uint256,bytes)'](this.wrapper, refund * rate, this.recipient.address);
 
-        await expectRefundCreditedToHolder(this, tx);
+        await afterCheck(this, tx);
       });
 
       it('via callback from an operator', async function () {
@@ -585,12 +585,7 @@ describe('ERC7984ERC20Wrapper', function () {
       it('is sent to the recipient by claimRefund without burning', async function () {
         // the failed mint did not add to the supply
         await expect(
-          fhevm.userDecryptEuint(
-            FhevmType.euint64,
-            await this.wrapper.confidentialTotalSupply(),
-            this.wrapper.target,
-            this.holder,
-          ),
+          fhevm.debugger.decryptEuint(FhevmType.euint64, await this.wrapper.confidentialTotalSupply()),
         ).to.eventually.equal(1000n);
 
         const tx = this.wrapper.connect(this.holder).claimRefund(this.recipient);

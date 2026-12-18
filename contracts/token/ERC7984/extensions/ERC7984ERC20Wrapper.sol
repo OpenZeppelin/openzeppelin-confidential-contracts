@@ -48,7 +48,8 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     mapping(bytes32 unwrapRequestId => UnwrapRequest unwrapRequest) private _unwrapRequests;
     mapping(address account => euint64 amount) private _pendingRefunds;
 
-    /// @dev Emitted when `account` claims its pending refund of `amount`, to be sent to `recipient` as underlying.
+    /// @dev Emitted when `account` claims its pending refund of `amount` wrapped tokens, to be sent to `recipient` as
+    /// `amount * rate()` underlying tokens.
     event RefundClaimed(address indexed account, address indexed recipient, euint64 amount);
 
     error InvalidUnwrapRequest(bytes32 unwrapRequestId);
@@ -220,8 +221,9 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     }
 
     /**
-     * @dev The amount `account` paid for that was not minted because {_mint} failed.
-     * This amount is not reflected in {confidentialBalanceOf} but remains redeemable through {claimRefund}. See {_wrap}.
+     * @dev The amount `account` paid for that was not minted because {_mint} failed, denominated in this token.
+     * Claiming it with {claimRefund} sends `pendingRefund(account) * rate()` underlying tokens. This amount is not
+     * reflected in {confidentialBalanceOf}. See {_wrap}.
      */
     function pendingRefund(address account) public view virtual returns (euint64) {
         return _pendingRefunds[account];
