@@ -543,11 +543,11 @@ describe('ERC7984ERC20Wrapper', function () {
             this.recipient.address,
           );
 
-        await expectRefundCreditedToHolder(this, tx);
+        await afterCheck(this, tx);
       });
 
       // `tx` wraps `refund` from the holder to the recipient while minting fails silently
-      async function expectRefundCreditedToHolder(ctx: Mocha.Context, tx: Promise<ContractTransactionResponse>) {
+      async function afterCheck(ctx: Mocha.Context, tx: Promise<ContractTransactionResponse>) {
         // Nothing is minted to the recipient, but the underlying is still pulled in from the holder ...
         await expect(tx).to.changeConfidentialBalance(ctx.wrapper, ctx.recipient, 0);
         await expect(tx).to.changeTokenBalances(ctx.token, [ctx.holder, ctx.wrapper], [-refund * rate, refund * rate]);
