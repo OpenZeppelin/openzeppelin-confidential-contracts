@@ -46,6 +46,7 @@ import {HandleHelper} from "./../utils/HandleHelper.sol";
  * underlying tokens into {toToken}. Further, if {fromToken} is also filled, cancellation would also fail on rewrap.
  */
 abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Receiver {
+    using FHE for *;
     using HandleHelper for euint64;
 
     /// @dev Enum representing the lifecycle state of a batch.
@@ -74,6 +75,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     IERC7984ERC20Wrapper private immutable _fromToken;
     IERC7984ERC20Wrapper private immutable _toToken;
     mapping(uint256 => Batch) private _batches;
+    mapping(address => euint64) private _pendingRefunds;
     uint256 private _currentBatchId;
 
     /// @dev Emitted when a batch with id `batchId` is dispatched via {dispatchBatch}.
@@ -93,6 +95,9 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
 
     /// @dev Emitted when an `account` quits a batch with id `batchId`, sending `amount` to `recipient`.
     event Quit(uint256 indexed batchId, address indexed account, address indexed recipient, euint64 amount);
+
+    /// @dev Emitted when an `account` claims their pending refund, sending `amount` to `recipient`.
+    event RefundClaimed(address indexed account, address indexed recipient, euint64 amount);
 
     /// @dev The `batchId` does not exist. Batch IDs start at 1 and must be less than or equal to {currentBatchId}.
     error BatchNonexistent(uint256 batchId);
@@ -171,6 +176,15 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     }
 
     /**
+     * @dev Claim the caller's {pendingRefund}, sending it to `recipient`.
+     *
+     * If the {fromToken} transfer returns 0, no amount is deducted and the caller can retry with another recipient.
+     */
+    function claimRefund(address recipient) public virtual nonReentrant returns (euint64) {
+        return _claimRefund(msg.sender, recipient);
+    }
+
+    /**
      * @dev Permissionless function to dispatch the current batch. Increments the {currentBatchId}.
      *
      * NOTE: Developers should consider adding additional restrictions to this function
@@ -179,10 +193,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     function dispatchBatch() public virtual {
         uint256 batchId = _getAndIncreaseBatchId();
 
-        euint64 amountToUnwrap = totalDeposits(batchId);
-        if (!FHE.isInitialized(amountToUnwrap)) amountToUnwrap = FHE.asEuint64(0);
-
-        FHE.allowTransient(amountToUnwrap, address(fromToken()));
+        euint64 amountToUnwrap = totalDeposits(batchId).allowTransient(address(fromToken()));
         _batches[batchId].unwrapRequestId = fromToken().unwrap(
             address(this),
             address(this),
@@ -220,7 +231,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
             // Must validate input since `finalizeUnwrap` request failed
             bytes32[] memory handles = new bytes32[](1);
             handles[0] = euint64.unwrap(fromToken().unwrapAmount(unwrapRequestId_));
-            FHE.checkSignatures(handles, abi.encode(unwrapAmountCleartext), decryptionProof);
+            handles.checkSignatures(abi.encode(unwrapAmountCleartext), decryptionProof);
         }
 
         uint256 beforeUnderlyingToTokenBalance;
@@ -274,8 +285,8 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
      *
      * Deposit {fromToken} into the current batch.
      *
-     * If the deposit cannot be joined (i.e. the batch's total deposits would overflow), the received amount is sent
-     * back to `from`.
+     * If the deposit cannot be joined (i.e. the batch's total deposits would overflow), the received amount is added
+     * to the {pendingRefund} of `from`, which can be claimed with {claimRefund}.
      *
      * NOTE: See {_claim} to understand how the {toToken} amount is calculated. Claim amounts are rounded down. Small
      * deposits may be rounded down to 0 if the exchange rate is less than 1:1.
@@ -285,15 +296,13 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         address from,
         euint64 amount,
         bytes calldata
-    ) external returns (bytes4) {
+    ) external nonReentrantView returns (bytes4) {
         require(msg.sender == address(fromToken()), Unauthorized());
         (, euint64 joinedAmount) = _join(from, amount);
 
-        euint64 refund = FHE.sub(amount, joinedAmount);
-        FHE.allowTransient(refund, msg.sender);
-
-        // TODO: Process this transfer amount!
-        fromToken().confidentialTransfer(from, refund.toExternal(), hex"");
+        // Track the amount that could not be joined as a pending refund.
+        // Cannot overflow: pending refunds are held by the batcher and bounded by the {fromToken} total supply.
+        _pendingRefunds[from] = pendingRefund(from).add(amount.sub(joinedAmount)).allowThis().allow(from);
 
         return IERC7984Receiver.onConfidentialTransferReceived.selector;
     }
@@ -326,6 +335,11 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     /// @dev The deposits made by `account` in batch with id `batchId`.
     function deposits(uint256 batchId, address account) public view virtual returns (euint64) {
         return _batches[batchId].deposits[account];
+    }
+
+    /// @dev The amount of {fromToken} received from `account` that could not be joined to a batch. See {claimRefund}.
+    function pendingRefund(address account) public view virtual returns (euint64) {
+        return _pendingRefunds[account];
     }
 
     /// @dev The exchange rate set for batch with id `batchId`.
@@ -370,23 +384,23 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         _validateStateBitmap(batchId, _encodeStateBitmap(BatchState.Finalized));
 
         euint64 deposit = deposits(batchId, account);
-        require(FHE.isInitialized(deposit), ZeroDeposits(batchId, account));
+        require(deposit.isInitialized(), ZeroDeposits(batchId, account));
 
         // Overflow is not possible on mul since `type(uint64).max ** 2 < type(uint128).max`.
         // Given that the output of the entire batch must fit in uint64, individual user outputs must also fit.
-        euint64 amountToSend = FHE.asEuint64(
-            FHE.div(FHE.mul(FHE.asEuint128(deposit), exchangeRate(batchId)), uint128(10) ** exchangeRateDecimals())
-        );
-        FHE.allowTransient(amountToSend, address(toToken()));
+        euint64 amountToSend = deposit
+            .asEuint128()
+            .mul(exchangeRate(batchId))
+            .div(uint128(10) ** exchangeRateDecimals())
+            .asEuint64()
+            .allowTransient(address(toToken()));
 
         euint64 amountTransferred = toToken().confidentialTransfer(account, amountToSend.toExternal(), hex"");
 
-        ebool transferSuccess = FHE.ne(amountTransferred, FHE.asEuint64(0));
-        euint64 newDeposit = FHE.select(transferSuccess, FHE.asEuint64(0), deposit);
-
-        FHE.allowThis(newDeposit);
-        FHE.allow(newDeposit, account);
-        _batches[batchId].deposits[account] = newDeposit;
+        ebool transferSuccess = amountTransferred.ne(FHE.asEuint64(0));
+        _batches[batchId].deposits[account] = transferSuccess.select(FHE.asEuint64(0), deposit).allowThis().allow(
+            account
+        );
 
         emit Claimed(batchId, account, amountTransferred);
 
@@ -407,24 +421,36 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
         _validateStateBitmap(batchId, _encodeStateBitmap(BatchState.Pending) | _encodeStateBitmap(BatchState.Canceled));
 
         euint64 deposit = deposits(batchId, account);
-        require(FHE.isInitialized(deposit), ZeroDeposits(batchId, account));
+        require(deposit.isInitialized(), ZeroDeposits(batchId, account));
 
         euint64 totalDeposits_ = totalDeposits(batchId);
 
-        FHE.allowTransient(deposit, address(fromToken()));
-        euint64 sent = fromToken().confidentialTransfer(recipient, deposit.toExternal(), hex"");
-        euint64 newTotalDeposits = FHE.sub(totalDeposits_, sent);
-        euint64 newDeposit = FHE.sub(deposit, sent);
+        euint64 sent = fromToken()
+            .confidentialTransfer(recipient, deposit.allowTransient(address(fromToken())).toExternal(), hex"")
+            .allow(account);
 
-        FHE.allowThis(newTotalDeposits);
-        FHE.allowThis(newDeposit);
-        FHE.allow(newDeposit, account);
-        FHE.allow(sent, account);
-
-        _batches[batchId].totalDeposits = newTotalDeposits;
-        _batches[batchId].deposits[account] = newDeposit;
+        _batches[batchId].totalDeposits = totalDeposits_.sub(sent).allowThis();
+        _batches[batchId].deposits[account] = deposit.sub(sent).allowThis().allow(account);
 
         emit Quit(batchId, account, recipient, sent);
+
+        return sent;
+    }
+
+    /**
+     * @dev Claims the {pendingRefund} of `account`, sending it to `recipient`.
+     *
+     * IMPORTANT: This function is not protected against reentrancy. External functions built on top of it
+     * must be marked `nonReentrant`, as {claimRefund} is.
+     */
+    function _claimRefund(address account, address recipient) internal virtual returns (euint64) {
+        euint64 pendingRefund_ = pendingRefund(account).allowTransient(address(fromToken()));
+
+        euint64 sent = fromToken().confidentialTransfer(recipient, pendingRefund_.toExternal(), hex"").allow(account);
+
+        _pendingRefunds[account] = pendingRefund_.sub(sent).allowThis().allow(account);
+
+        emit RefundClaimed(account, recipient, sent);
 
         return sent;
     }
@@ -436,19 +462,14 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
     function _join(address to, euint64 amount) internal virtual returns (ebool success, euint64 joinedAmount) {
         uint256 batchId = currentBatchId();
 
+        // Update total deposits for the batch
         euint64 newTotalDeposits;
         (success, newTotalDeposits) = FHESafeMath.tryIncrease(totalDeposits(batchId), amount);
-        joinedAmount = FHE.select(success, amount, FHE.asEuint64(0));
-        euint64 newDeposits = FHE.add(deposits(batchId, to), joinedAmount);
+        _batches[batchId].totalDeposits = newTotalDeposits.allowThis();
 
-        FHE.allowThis(newTotalDeposits);
-        FHE.allowThis(newDeposits);
-        FHE.allowThis(joinedAmount);
-        FHE.allow(newDeposits, to);
-        FHE.allow(joinedAmount, to);
-
-        _batches[batchId].totalDeposits = newTotalDeposits;
-        _batches[batchId].deposits[to] = newDeposits;
+        // If the increase of total deposits succeeded, update the joined amount accordingly
+        joinedAmount = success.select(amount, FHE.asEuint64(0)).allowThis().allow(to);
+        _batches[batchId].deposits[to] = deposits(batchId, to).add(joinedAmount).allowThis().allow(to);
 
         emit Joined(batchId, to, joinedAmount);
     }
