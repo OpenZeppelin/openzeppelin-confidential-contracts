@@ -2,9 +2,8 @@
 pragma solidity ^0.8.27;
 
 import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
-import {FHE, externalEuint64, ebool, euint64} from "@fhevm/solidity/lib/FHE.sol";
+import {FHE, ebool, euint64} from "@fhevm/solidity/lib/FHE.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
-import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {BatcherConfidential} from "./../../finance/BatcherConfidential.sol";
 import {HandleHelper} from "./../../utils/HandleHelper.sol";
 import {ExchangeMock} from "./../finance/ExchangeMock.sol";
@@ -39,34 +38,17 @@ abstract contract BatcherConfidentialSwapMock is ZamaEthereumConfig, BatcherConf
         minExchangeRate = minExchangeRate_;
     }
 
-    /// @dev Join the current batch with `externalAmount` and `inputProof`.
-    function joinEncrypted(externalEuint64 externalAmount, bytes calldata inputProof) public virtual returns (euint64) {
-        euint64 amount = FHE.fromExternal(externalAmount, inputProof);
-        FHE.allowTransient(amount, address(fromToken()));
-        euint64 transferred = fromToken().confidentialTransferFrom(
-            msg.sender,
-            address(this),
-            amount.toExternal(),
-            hex""
-        );
-
-        (, euint64 joinedAmount) = _join(msg.sender, transferred);
-        euint64 refundAmount = FHE.sub(transferred, joinedAmount);
-
-        FHE.allowTransient(refundAmount, address(fromToken()));
-
-        fromToken().confidentialTransfer(msg.sender, refundAmount.toExternal(), hex"");
-
-        return joinedAmount;
+    /// @dev Join the current batch on behalf of `to` without transferring any tokens in.
+    function joinUnbacked(address to, uint64 amount) public {
+        _join(to, FHE.asEuint64(amount));
     }
 
+    /// @dev Join the current batch with `amount` of the caller's {fromToken}, through the {onConfidentialTransferReceived}
+    /// hook. Requires this contract to be an operator of the caller on {fromToken}.
     function join(uint64 amount) public {
         euint64 ciphertext = FHE.asEuint64(amount);
-        FHE.allowTransient(ciphertext, msg.sender);
-
-        bytes memory callData = abi.encodeCall(this.joinEncrypted, (ciphertext.toExternal(), hex""));
-
-        Address.functionDelegateCall(address(this), callData);
+        FHE.allowTransient(ciphertext, address(fromToken()));
+        fromToken().confidentialTransferFromAndCall(msg.sender, address(this), ciphertext.toExternal(), hex"", hex"");
     }
 
     function quit(uint256 batchId, address recipient) public virtual override returns (euint64) {
