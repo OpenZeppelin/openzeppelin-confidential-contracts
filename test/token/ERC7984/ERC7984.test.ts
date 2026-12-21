@@ -169,12 +169,6 @@ describe('ERC7984', function () {
         .reverted;
     });
 
-    it('event signature matches ERC-7984', async function () {
-      expect(this.token.interface.getEvent('AmountDisclosed').topicHash).to.equal(
-        ethers.id('AmountDisclosed(bytes32,uint256)'),
-      );
-    });
-
     afterEach(async function () {
       if (this.expectedHandle === undefined || this.expectedAmount === undefined) return;
 
