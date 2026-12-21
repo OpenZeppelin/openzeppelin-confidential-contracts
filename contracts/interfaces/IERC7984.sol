@@ -23,7 +23,7 @@ interface IERC7984 is IERC165 {
      * Accounts with access to the encrypted amount `encryptedAmount` that is also accessible to this contract
      * should be able to disclose the amount. This functionality is implementation specific.
      */
-    event AmountDisclosed(euint64 indexed encryptedAmount, uint64 amount);
+    event AmountDisclosed(euint64 indexed encryptedAmount, uint256 amount);
 
     /// @dev Returns the name of the token.
     function name() external view returns (string memory);
