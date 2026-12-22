@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import {euint64} from "@fhevm/solidity/lib/FHE.sol";
+import {FHE, euint64} from "@fhevm/solidity/lib/FHE.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
 import {IERC7984Receiver} from "../../../../interfaces/IERC7984Receiver.sol";
 import {ERC7984ERC20Wrapper, ERC7984} from "../../../../token/ERC7984/extensions/ERC7984ERC20Wrapper.sol";
@@ -9,6 +9,7 @@ import {ERC7984Mock} from "../ERC7984Mock.sol";
 
 contract ERC7984ERC20WrapperMock is ERC7984ERC20Wrapper, ERC7984Mock {
     bool public refuseFinalizeUnwrap;
+    bool public silentlyFailUpdate;
     address public reenterOnTransferFrom;
 
     error FinalizeUnwrapRefused();
@@ -21,6 +22,11 @@ contract ERC7984ERC20WrapperMock is ERC7984ERC20Wrapper, ERC7984Mock {
 
     function setRefuseFinalizeUnwrap(bool refuse) public {
         refuseFinalizeUnwrap = refuse;
+    }
+
+    /// @dev Make {_update} silently move nothing instead of reverting, as a rejecting transfer hook would.
+    function setSilentlyFailUpdate(bool fail) public {
+        silentlyFailUpdate = fail;
     }
 
     /// @dev Call the receiver callback of `account` whenever it sends tokens, as a transfer hook depositing into it would.
@@ -52,7 +58,7 @@ contract ERC7984ERC20WrapperMock is ERC7984ERC20Wrapper, ERC7984Mock {
         euint64 amount,
         bytes32 memo
     ) internal virtual override(ERC7984ERC20Wrapper, ERC7984Mock) returns (euint64 transferred) {
-        transferred = super._update(operator, from, to, amount, memo);
+        transferred = super._update(operator, from, to, silentlyFailUpdate ? FHE.asEuint64(0) : amount, memo);
         if (from != address(0) && to != address(0) && from == reenterOnTransferFrom) {
             IERC7984Receiver(from).onConfidentialTransferReceived(operator, to, transferred, "");
         }
