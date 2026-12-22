@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// OpenZeppelin Confidential Contracts (last updated v0.5.2) (token/ERC7984/utils/ERC7984Utils.sol)
+// OpenZeppelin Confidential Contracts (last updated v0.6.0-rc.0) (token/ERC7984/utils/ERC7984Utils.sol)
 pragma solidity ^0.8.26;
 
 import {euint64} from "@fhevm/solidity/lib/FHE.sol";
