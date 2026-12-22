@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// OpenZeppelin Confidential Contracts (last updated v0.6.0-rc.0) (utils/HandleHelper.sol)
 
 pragma solidity ^0.8.24;
 

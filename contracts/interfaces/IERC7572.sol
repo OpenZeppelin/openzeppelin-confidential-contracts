@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// OpenZeppelin Confidential Contracts (interfaces/IERC7572.sol)
+// OpenZeppelin Confidential Contracts (last updated v0.6.0-rc.0) (interfaces/IERC7572.sol)
 
 pragma solidity >=0.4.16;
 

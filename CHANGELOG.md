@@ -1,6 +1,52 @@
 # openzeppelin-confidential-contracts
 
 
+## 0.6.0-rc.0 (2026-12-22)
+
+### Token
+
+- `IERC7984` and `ERC7984`: Add a `bytes32 indexed memo` to the `ConfidentialTransfer` event (`amount` is no longer indexed), and add memo overloads of the four transfer functions. The internal `_mint`, `_burn`, `_transfer` and `_update` functions take a `memo` argument. Transfer functions that take an existing `euint64` handle are removed. ([#367](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/367))
+- `ERC7984`: The transfer functions without a memo are no longer virtual and call their memo overload with an empty memo. Override the memo overloads instead. ([#367](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/367))
+- `IERC7984` and `ERC7984`: Remove the `contractURI` function. The `ERC7984` constructor no longer takes a `contractURI_` argument. Use `ERC7984ContractURI` to keep contract-level metadata. ([#310](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/310))
+- `IERC7984`: Change the `amount` parameter of the `AmountDisclosed` event from `uint64` to `uint256` to match ERC-7984. This changes the event's topic, so indexers must be updated accordingly. ([#507](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/507))
+- `ERC7984`: Add encrypted spending limits to operators. `setOperator` now takes an encrypted `limit` and its input proof, `isOperator` returns the remaining allowance alongside the approval status, and `OperatorSet` emits the limit. `_update` checks that `operator` is an operator of `from` and consumes its allowance. ([#445](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/445))
+- `ERC7984`: Revert in `_setOperator` when the holder or `address(0)` is set as the operator. ([#446](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/446))
+- `ERC7984`: `_update` grants `operator` transient access to the transferred amount when `operator` is not `from`, instead of `confidentialTransferFrom` granting it to `msg.sender`. ([#492](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/492))
+- `ERC7984`: Add an `operator` argument to the internal `_update`, `_mint`, `_burn` and `_transfer` functions. ([#483](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/483))
+- `IERC7984Receiver`, `ERC7984` and `ERC7984Utils`: `onConfidentialTransferReceived` must return its own selector instead of an `ebool`, otherwise the transfer reverts. `confidentialTransferAndCall` and `confidentialTransferFromAndCall` no longer refund the sender, and `ERC7984Utils.checkOnTransferReceived` no longer returns a value. ([#492](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/492))
+- `ERC7984`: Remove the internal `_transferAndCall` function. The `AndCall` functions now call the `confidentialTransfer` and `confidentialTransferFrom` memo overloads, so overriding those also covers the `AndCall` variants. ([#445](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/445))
+- `ERC7984ContractURI`: Add an extension that implements ERC-7572 `contractURI` metadata through the new `IERC7572` interface. ([#310](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/310))
+- `ERC7984ERC20Wrapper` and `IERC7984ERC20Wrapper`: Emit the `Wrap` event when wrapping tokens. ([#410](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/410))
+- `ERC7984ERC20Wrapper`: `onTransferReceived` only accepts empty `data` or a 20-byte recipient. Override `_getOnTransferReceivedWrapRecipient` to change this. ([#437](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/437))
+- `ERC7984ERC20Wrapper`: `_unwrap` takes a `bytes12 unwrapMetadata` argument, which is stored with the unwrap request. ([#412](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/412))
+- `ERC7984ERC20Wrapper`: Remove the `unwrap` function that takes an existing `euint64` handle. Existing handles can be passed to the remaining `unwrap` function with an empty input proof. ([#487](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/487))
+- `ERC7984ERC20Wrapper`: `_unwrap` checks `operator` instead of `msg.sender`, and unwrapping on behalf of a holder consumes the operator's allowance. ([#445](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/445))
+- `ERC7984ERC20Wrapper`: Wrapped amounts that fail to mint are credited to the sender as a `pendingRefund`, which can be redeemed with `claimRefund`. ([#413](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/413))
+- `IERC7984Hooked`: Add an interface for `ERC7984Hooked`, which implements it and reports it through ERC-165. ([#407](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/407))
+- `ERC7984Hooked`: Replace `_authorizeModuleChange` with the abstract `isModuleManager`, which inheriting contracts must implement. The `onlyAuthorizedModuleChange` modifier is renamed to `onlyModuleManager`. ([#407](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/407))
+- `ERC7984HookModule`, `ERC7984BalanceCapHookModule` and `ERC7984HolderCapHookModule`: Authorize module configuration by calling `IERC7984Hooked-isModuleManager` on the token (new `onlyModuleManager` modifier) instead of the `IERC7984Rwa` agent check. `ERC7984HookModuleUnauthorizedAccount` is renamed to `ERC7984HookModuleUnauthorizedModuleManager`. ([#407](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/407))
+- `IERC7984HookModule`, `ERC7984HookModule` and `ERC7984Hooked`: Pass the initiating `operator` to `preTransfer` and `postTransfer`, and to the internal `_runPreTransferHooks`, `_runPostTransferHooks`, `_preTransfer` and `_postTransfer` functions. ([#450](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/450))
+- `ERC7984Omnibus`: Remove the omnibus transfer functions that take existing `eaddress` and `euint64` handles. Existing handles can be passed to the remaining functions with an empty input proof. ([#481](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/481))
+- `ERC7984Omnibus`: Remove `confidentialTransferAndCallOmnibus`, `confidentialTransferFromAndCallOmnibus` and `_confidentialTransferFromAndCallOmnibus`. Omnibus transfers no longer support receiver callbacks. ([#497](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/497))
+- `IERC7984Rwa` and `ERC7984Rwa`: Remove these contracts. They will live in a Tokeny repo going forward. ([#402](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/402))
+
+### Finance
+
+- `BatcherConfidential`: `quit` and `_quit` take a refund `recipient`, which is included in the `Quit` event. ([#403](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/403))
+- `BatcherConfidential`: Bubble up the `finalizeUnwrap` revert in `dispatchBatchCallback` unless the batch's unwrap request is no longer pending, so that a batch cannot proceed without having received its underlying tokens. ([#457](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/457))
+- `BatcherConfidential`: Add the internal `_validateExchangeRate` hook, which `dispatchBatchCallback` calls to accept or reject a batch's exchange rate. It accepts any rate by default (`dispatchBatchCallback` always rejects `0`). ([#471](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/471))
+- `BatcherConfidential`: `_join` now returns `(ebool success, euint64 joinedAmount)`. Overrides of `_join` must update their signature. ([#473](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/473))
+- `BatcherConfidential`: Deposits that cannot be joined are added to the depositor's `pendingRefund` instead of being sent back, and can be claimed to any recipient with `claimRefund`. `onConfidentialTransferReceived` returns the acceptance selector and is `nonReentrantView`. ([#492](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/492), [#495](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/495))
+
+### Governance
+
+- `VotesConfidential`: `delegateBySig` takes an explicit `delegator` and a `bytes` signature, adding ERC-1271 support. The `Delegation` EIP-712 type now includes `delegator`, and invalid signatures revert with `VotesInvalidSignature`. ([#491](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/491))
+
+### Utils
+
+- `Auditor`: Add an abstract contract with internal `_addAuditor` and `_removeAuditor` functions that let an auditor decrypt, but not use, every handle the inheriting contract can decrypt. ([#420](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/420))
+- `HandleHelper`: Add a library with `toExternal` functions that convert `euint64` and `eaddress` handles to their external types, so existing handles can be passed with an empty input proof. ([#367](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/367), [#481](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/481))
+
 ## 0.5.3 (2026-08-10)
 
 - `BatcherConfidential`: Extract logic from `quit` into internal function `_quit`. Developers can now call `_quit(batchId, address)` from a derived contract to quit on behalf of a depositor. ([#435](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/pull/435))
