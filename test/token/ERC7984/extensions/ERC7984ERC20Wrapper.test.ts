@@ -567,10 +567,16 @@ describe('ERC7984ERC20Wrapper', function () {
       }
     });
 
-    it('cannot be claimed without a pending refund', async function () {
+    it('claims zero without a pending refund', async function () {
       await expect(this.wrapper.connect(this.recipient).claimRefund(this.recipient))
-        .to.be.revertedWithCustomError(this.wrapper, 'ERC7984NoPendingRefund')
-        .withArgs(this.recipient.address);
+        .to.emit(this.wrapper, 'RefundClaimed')
+        .withArgs(this.recipient.address, this.recipient.address, anyValue);
+
+      await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.recipient)).to.changeTokenBalance(
+        this.token,
+        this.recipient,
+        0,
+      );
     });
 
     describe('with a pending refund', function () {
@@ -629,12 +635,20 @@ describe('ERC7984ERC20Wrapper', function () {
         );
       });
 
-      it('cannot be claimed twice', async function () {
+      it('claims zero when claimed again', async function () {
         await this.wrapper.connect(this.holder).claimRefund(this.holder);
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalance(
+          this.token,
+          this.holder,
+          refund * rate,
+        );
 
-        await expect(this.wrapper.connect(this.holder).claimRefund(this.holder))
-          .to.be.revertedWithCustomError(this.wrapper, 'ERC7984NoPendingRefund')
-          .withArgs(this.holder.address);
+        await this.wrapper.connect(this.holder).claimRefund(this.holder);
+        await expect(publicDecryptAndFinalizeUnwrap(this.wrapper, this.holder)).to.changeTokenBalance(
+          this.token,
+          this.holder,
+          0,
+        );
       });
 
       it('cannot be claimed to the zero address', async function () {
@@ -721,7 +735,7 @@ describe('ERC7984ERC20Wrapper', function () {
 /* eslint-disable no-unexpected-multiline */
 
 async function publicDecryptAndFinalizeUnwrap(wrapper: ERC7984ERC20WrapperMock, caller: HardhatEthersSigner) {
-  const [to, amount] = (await wrapper.queryFilter(wrapper.filters.UnwrapRequested()))[0].args;
+  const [to, amount] = (await wrapper.queryFilter(wrapper.filters.UnwrapRequested())).at(-1)!.args;
   const { abiEncodedClearValues, decryptionProof } = await fhevm.publicDecrypt([amount]);
   const tx = wrapper.connect(caller).finalizeUnwrap(amount, abiEncodedClearValues, decryptionProof);
   await expect(tx).to.emit(wrapper, 'UnwrapFinalized').withArgs(to, amount, amount, abiEncodedClearValues);

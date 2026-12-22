@@ -55,7 +55,6 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
     error InvalidUnwrapRequest(bytes32 unwrapRequestId);
     error ERC7984TotalSupplyOverflow();
     error ERC7984InvalidTransferReceivedData();
-    error ERC7984NoPendingRefund(address account);
 
     constructor(IERC20 underlying_) {
         _underlying = underlying_;
@@ -330,13 +329,15 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
      * @dev Claims the full {pendingRefund} of `account` by creating an unwrap request for it, which sends the refunded
      * underlying tokens to `recipient`. Returns the unwrap request id.
      *
-     * Requirements:
-     *
-     * * `account` must have a pending refund recorded, i.e. it sent underlying tokens to wrap since its last claim.
+     * NOTE: If `account` has no pending refund recorded (it has not sent underlying tokens to wrap since its last
+     * claim), the request is created for a trivially encrypted zero. That handle is the same for every such claim in a
+     * block, and so is the unwrap request id derived from it: only the first such claim in a block succeeds, later
+     * ones revert.
      */
     function _claimRefund(address account, address recipient) internal virtual returns (bytes32) {
         euint64 refund = pendingRefund(account);
-        require(FHE.isInitialized(refund), ERC7984NoPendingRefund(account));
+        // the uninitialized handle cannot be decrypted, so it cannot back an unwrap request
+        if (!FHE.isInitialized(refund)) refund = FHE.asEuint64(0);
         _pendingRefunds[account] = euint64.wrap(0);
 
         bytes32 unwrapRequestId = _createUnwrapRequest(recipient, refund, bytes12(0));
