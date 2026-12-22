@@ -1,0 +1,2961 @@
+:github-icon: pass:[<svg class="icon"><use href="#github-icon"/></svg>]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:IERC7984: pass:normal[xref:interfaces.adoc#IERC7984[`IERC7984`]]
+:ERC7984ERC20Wrapper: pass:normal[xref:token.adoc#ERC7984ERC20Wrapper[`ERC7984ERC20Wrapper`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984Freezable: pass:normal[xref:token.adoc#ERC7984Freezable[`ERC7984Freezable`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984ObserverAccess: pass:normal[xref:token.adoc#ERC7984ObserverAccess[`ERC7984ObserverAccess`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984Restricted: pass:normal[xref:token.adoc#ERC7984Restricted[`ERC7984Restricted`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984Omnibus: pass:normal[xref:token.adoc#ERC7984Omnibus[`ERC7984Omnibus`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984Votes: pass:normal[xref:token.adoc#ERC7984Votes[`ERC7984Votes`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:VotesConfidential: pass:normal[xref:governance.adoc#VotesConfidential[`VotesConfidential`]]
+:ERC7984ContractURI: pass:normal[xref:token.adoc#ERC7984ContractURI[`ERC7984ContractURI`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984Hooked: pass:normal[xref:token.adoc#ERC7984Hooked[`ERC7984Hooked`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984Utils: pass:normal[xref:token.adoc#ERC7984Utils[`ERC7984Utils`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984HookModule: pass:normal[xref:token.adoc#ERC7984HookModule[`ERC7984HookModule`]]
+:ERC7984Hooked: pass:normal[xref:token.adoc#ERC7984Hooked[`ERC7984Hooked`]]
+:ERC7984BalanceCapHookModule: pass:normal[xref:token.adoc#ERC7984BalanceCapHookModule[`ERC7984BalanceCapHookModule`]]
+:ERC7984Hooked: pass:normal[xref:token.adoc#ERC7984Hooked[`ERC7984Hooked`]]
+:ERC7984HolderCapHookModule: pass:normal[xref:token.adoc#ERC7984HolderCapHookModule[`ERC7984HolderCapHookModule`]]
+:ERC7984Hooked: pass:normal[xref:token.adoc#ERC7984Hooked[`ERC7984Hooked`]]
+:IERC7984: pass:normal[xref:interfaces.adoc#IERC7984[`IERC7984`]]
+:IERC7984-setOperator: pass:normal[xref:interfaces.adoc#IERC7984-setOperator-address-uint48-externalEuint64-bytes-[`IERC7984.setOperator`]]
+:HandleHelper-toExternal: pass:normal[xref:utils.adoc#HandleHelper-toExternal-eaddress-[`HandleHelper.toExternal`]]
+:IERC7984Receiver-onConfidentialTransferReceived: pass:normal[xref:interfaces.adoc#IERC7984Receiver-onConfidentialTransferReceived-address-address-euint64-bytes-[`IERC7984Receiver.onConfidentialTransferReceived`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984Hooked: pass:normal[xref:token.adoc#ERC7984Hooked[`ERC7984Hooked`]]
+:ERC7984BalanceCapHookModule: pass:normal[xref:token.adoc#ERC7984BalanceCapHookModule[`ERC7984BalanceCapHookModule`]]
+:ERC7984HolderCapHookModule: pass:normal[xref:token.adoc#ERC7984HolderCapHookModule[`ERC7984HolderCapHookModule`]]
+:IERC7984ERC20Wrapper-wrap: pass:normal[xref:interfaces.adoc#IERC7984ERC20Wrapper-wrap-address-uint256-[`IERC7984ERC20Wrapper.wrap`]]
+:IERC7984ERC20Wrapper-unwrap: pass:normal[xref:interfaces.adoc#IERC7984ERC20Wrapper-unwrap-address-address-externalEuint64-bytes-[`IERC7984ERC20Wrapper.unwrap`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984-_update: pass:normal[xref:token.adoc#ERC7984-_update-address-address-address-euint64-bytes32-[`ERC7984._update`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984-_update: pass:normal[xref:token.adoc#ERC7984-_update-address-address-address-euint64-bytes32-[`ERC7984._update`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:IERC7984Receiver-onConfidentialTransferReceived: pass:normal[xref:interfaces.adoc#IERC7984Receiver-onConfidentialTransferReceived-address-address-euint64-bytes-[`IERC7984Receiver.onConfidentialTransferReceived`]]
+:HandleHelper-toExternal: pass:normal[xref:utils.adoc#HandleHelper-toExternal-eaddress-[`HandleHelper.toExternal`]]
+:IERC7984-ConfidentialTransfer: pass:normal[xref:interfaces.adoc#IERC7984-ConfidentialTransfer-address-address-euint64-bytes32-[`IERC7984.ConfidentialTransfer`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984-_update: pass:normal[xref:token.adoc#ERC7984-_update-address-address-address-euint64-bytes32-[`ERC7984._update`]]
+:HandleAccessManager-_validateHandleAllowance: pass:normal[xref:utils.adoc#HandleAccessManager-_validateHandleAllowance-bytes32-[`HandleAccessManager._validateHandleAllowance`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:ERC7984: pass:normal[xref:token.adoc#ERC7984[`ERC7984`]]
+:IERC7984Receiver-onConfidentialTransferReceived: pass:normal[xref:interfaces.adoc#IERC7984Receiver-onConfidentialTransferReceived-address-address-euint64-bytes-[`IERC7984Receiver.onConfidentialTransferReceived`]]
+:IERC7984Receiver-onConfidentialTransferReceived: pass:normal[xref:interfaces.adoc#IERC7984Receiver-onConfidentialTransferReceived-address-address-euint64-bytes-[`IERC7984Receiver.onConfidentialTransferReceived`]]
+:ERC7984Hooked: pass:normal[xref:token.adoc#ERC7984Hooked[`ERC7984Hooked`]]
+:IERC7984Hooked-isModuleManager: pass:normal[xref:interfaces.adoc#IERC7984Hooked-isModuleManager-address-[`IERC7984Hooked.isModuleManager`]]
+:HandleAccessManager: pass:normal[xref:utils.adoc#HandleAccessManager[`HandleAccessManager`]]
+:ERC7984HookModule-_emitPreTransferResults: pass:normal[xref:token.adoc#ERC7984HookModule-_emitPreTransferResults-address-address-address-euint64-ebool-bytes32-[`ERC7984HookModule._emitPreTransferResults`]]
+:ERC7984Hooked: pass:normal[xref:token.adoc#ERC7984Hooked[`ERC7984Hooked`]]
+:ERC7984HookModule-_onInstall: pass:normal[xref:token.adoc#ERC7984HookModule-_onInstall-address-bytes-[`ERC7984HookModule._onInstall`]]
+:ERC7984HookModule-_onInstall: pass:normal[xref:token.adoc#ERC7984HookModule-_onInstall-address-bytes-[`ERC7984HookModule._onInstall`]]
+= Tokens
+
+[.readme-notice]
+NOTE: This document is better viewed at https://docs.openzeppelin.com/confidential-contracts/api/token
+
+This set of interfaces, contracts, and utilities are all related to `ERC7984`, an evolving confidential token standard. The standard utilizes the Zama fhEVM co-processor for manipulating FHE values. All amounts are stored on-chain as ciphertext handles (or pointers) to values stored on the co-processor.
+
+- {ERC7984}: Implementation of {IERC7984}.
+- {ERC7984ERC20Wrapper}: Extension of {ERC7984} which wraps an `ERC20` into a confidential token. The wrapper allows for free conversion in both directions at a fixed rate.
+- {ERC7984Freezable}: An extension of {ERC7984}, which allows accounts granted the "freezer" role to freeze and unfreeze tokens.
+- {ERC7984ObserverAccess}: An extension of {ERC7984}, which allows each account to add an observer who is given access to their transfer and balance amounts.
+- {ERC7984Restricted}: An extension of {ERC7984} that implements user account transfer restrictions.
+- {ERC7984Omnibus}: An extension of {ERC7984} that emits additional events for omnibus transfers, which contain encrypted addresses for the sub-account sender and recipient.
+- {ERC7984Votes}: An extension of {ERC7984} that supports confidential vote tracking and delegation via {VotesConfidential}.
+- {ERC7984ContractURI}: An extension of {ERC7984} that adds the `contractURI()` function--allowing for additional metadata to be associated with the token.
+- {ERC7984Hooked}: An extension of {ERC7984} that calls pre and post transfer hooks on installed modules.
+- {ERC7984Utils}: A library that provides the on-transfer callback check used by {ERC7984}.
+- {ERC7984HookModule}: A an abstract, base implementation for hook modules compatible with {ERC7984Hooked}.
+- {ERC7984BalanceCapHookModule}: An example hook module for {ERC7984Hooked} that enforces a per-account encrypted balance cap.
+- {ERC7984HolderCapHookModule}: An example hook module for {ERC7984Hooked} that enforces a maximum number of holders. Must be installed before any tokens are minted.
+
+== Core
+:OperatorDetails: pass:normal[xref:#ERC7984-OperatorDetails[`++OperatorDetails++`]]
+:AmountDiscloseRequested: pass:normal[xref:#ERC7984-AmountDiscloseRequested-euint64-address-[`++AmountDiscloseRequested++`]]
+:ERC7984InvalidReceiver: pass:normal[xref:#ERC7984-ERC7984InvalidReceiver-address-[`++ERC7984InvalidReceiver++`]]
+:ERC7984InvalidSender: pass:normal[xref:#ERC7984-ERC7984InvalidSender-address-[`++ERC7984InvalidSender++`]]
+:ERC7984UnauthorizedSpender: pass:normal[xref:#ERC7984-ERC7984UnauthorizedSpender-address-address-[`++ERC7984UnauthorizedSpender++`]]
+:ERC7984InvalidOperator: pass:normal[xref:#ERC7984-ERC7984InvalidOperator-address-[`++ERC7984InvalidOperator++`]]
+:ERC7984UnauthorizedUseOfEncryptedAmount: pass:normal[xref:#ERC7984-ERC7984UnauthorizedUseOfEncryptedAmount-euint64-address-[`++ERC7984UnauthorizedUseOfEncryptedAmount++`]]
+:ERC7984UnauthorizedCaller: pass:normal[xref:#ERC7984-ERC7984UnauthorizedCaller-address-[`++ERC7984UnauthorizedCaller++`]]
+:constructor: pass:normal[xref:#ERC7984-constructor-string-string-[`++constructor++`]]
+:supportsInterface: pass:normal[xref:#ERC7984-supportsInterface-bytes4-[`++supportsInterface++`]]
+:name: pass:normal[xref:#ERC7984-name--[`++name++`]]
+:symbol: pass:normal[xref:#ERC7984-symbol--[`++symbol++`]]
+:decimals: pass:normal[xref:#ERC7984-decimals--[`++decimals++`]]
+:confidentialTotalSupply: pass:normal[xref:#ERC7984-confidentialTotalSupply--[`++confidentialTotalSupply++`]]
+:confidentialBalanceOf: pass:normal[xref:#ERC7984-confidentialBalanceOf-address-[`++confidentialBalanceOf++`]]
+:isOperator: pass:normal[xref:#ERC7984-isOperator-address-address-[`++isOperator++`]]
+:setOperator: pass:normal[xref:#ERC7984-setOperator-address-uint48-externalEuint64-bytes-[`++setOperator++`]]
+:confidentialTransfer: pass:normal[xref:#ERC7984-confidentialTransfer-address-externalEuint64-bytes-[`++confidentialTransfer++`]]
+:confidentialTransfer: pass:normal[xref:#ERC7984-confidentialTransfer-address-externalEuint64-bytes-bytes32-[`++confidentialTransfer++`]]
+:confidentialTransferFrom: pass:normal[xref:#ERC7984-confidentialTransferFrom-address-address-externalEuint64-bytes-[`++confidentialTransferFrom++`]]
+:confidentialTransferFrom: pass:normal[xref:#ERC7984-confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32-[`++confidentialTransferFrom++`]]
+:confidentialTransferAndCall: pass:normal[xref:#ERC7984-confidentialTransferAndCall-address-externalEuint64-bytes-bytes-[`++confidentialTransferAndCall++`]]
+:confidentialTransferAndCall: pass:normal[xref:#ERC7984-confidentialTransferAndCall-address-externalEuint64-bytes-bytes-bytes32-[`++confidentialTransferAndCall++`]]
+:confidentialTransferFromAndCall: pass:normal[xref:#ERC7984-confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes-[`++confidentialTransferFromAndCall++`]]
+:confidentialTransferFromAndCall: pass:normal[xref:#ERC7984-confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes-bytes32-[`++confidentialTransferFromAndCall++`]]
+:requestDiscloseEncryptedAmount: pass:normal[xref:#ERC7984-requestDiscloseEncryptedAmount-euint64-[`++requestDiscloseEncryptedAmount++`]]
+:discloseEncryptedAmount: pass:normal[xref:#ERC7984-discloseEncryptedAmount-euint64-uint64-bytes-[`++discloseEncryptedAmount++`]]
+:_setOperator: pass:normal[xref:#ERC7984-_setOperator-address-address-uint48-euint64-[`++_setOperator++`]]
+:_mint: pass:normal[xref:#ERC7984-_mint-address-address-euint64-bytes32-[`++_mint++`]]
+:_burn: pass:normal[xref:#ERC7984-_burn-address-address-euint64-bytes32-[`++_burn++`]]
+:_transfer: pass:normal[xref:#ERC7984-_transfer-address-address-address-euint64-bytes32-[`++_transfer++`]]
+:_update: pass:normal[xref:#ERC7984-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+
+:constructor-string-string: pass:normal[xref:#ERC7984-constructor-string-string-[`++constructor++`]]
+:supportsInterface-bytes4: pass:normal[xref:#ERC7984-supportsInterface-bytes4-[`++supportsInterface++`]]
+:name-: pass:normal[xref:#ERC7984-name--[`++name++`]]
+:symbol-: pass:normal[xref:#ERC7984-symbol--[`++symbol++`]]
+:decimals-: pass:normal[xref:#ERC7984-decimals--[`++decimals++`]]
+:confidentialTotalSupply-: pass:normal[xref:#ERC7984-confidentialTotalSupply--[`++confidentialTotalSupply++`]]
+:confidentialBalanceOf-address: pass:normal[xref:#ERC7984-confidentialBalanceOf-address-[`++confidentialBalanceOf++`]]
+:isOperator-address-address: pass:normal[xref:#ERC7984-isOperator-address-address-[`++isOperator++`]]
+:setOperator-address-uint48-externalEuint64-bytes: pass:normal[xref:#ERC7984-setOperator-address-uint48-externalEuint64-bytes-[`++setOperator++`]]
+:confidentialTransfer-address-externalEuint64-bytes: pass:normal[xref:#ERC7984-confidentialTransfer-address-externalEuint64-bytes-[`++confidentialTransfer++`]]
+:confidentialTransfer-address-externalEuint64-bytes-bytes32: pass:normal[xref:#ERC7984-confidentialTransfer-address-externalEuint64-bytes-bytes32-[`++confidentialTransfer++`]]
+:confidentialTransferFrom-address-address-externalEuint64-bytes: pass:normal[xref:#ERC7984-confidentialTransferFrom-address-address-externalEuint64-bytes-[`++confidentialTransferFrom++`]]
+:confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32: pass:normal[xref:#ERC7984-confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32-[`++confidentialTransferFrom++`]]
+:confidentialTransferAndCall-address-externalEuint64-bytes-bytes: pass:normal[xref:#ERC7984-confidentialTransferAndCall-address-externalEuint64-bytes-bytes-[`++confidentialTransferAndCall++`]]
+:confidentialTransferAndCall-address-externalEuint64-bytes-bytes-bytes32: pass:normal[xref:#ERC7984-confidentialTransferAndCall-address-externalEuint64-bytes-bytes-bytes32-[`++confidentialTransferAndCall++`]]
+:confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes: pass:normal[xref:#ERC7984-confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes-[`++confidentialTransferFromAndCall++`]]
+:confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes-bytes32: pass:normal[xref:#ERC7984-confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes-bytes32-[`++confidentialTransferFromAndCall++`]]
+:requestDiscloseEncryptedAmount-euint64: pass:normal[xref:#ERC7984-requestDiscloseEncryptedAmount-euint64-[`++requestDiscloseEncryptedAmount++`]]
+:discloseEncryptedAmount-euint64-uint64-bytes: pass:normal[xref:#ERC7984-discloseEncryptedAmount-euint64-uint64-bytes-[`++discloseEncryptedAmount++`]]
+:_setOperator-address-address-uint48-euint64: pass:normal[xref:#ERC7984-_setOperator-address-address-uint48-euint64-[`++_setOperator++`]]
+:_mint-address-address-euint64-bytes32: pass:normal[xref:#ERC7984-_mint-address-address-euint64-bytes32-[`++_mint++`]]
+:_burn-address-address-euint64-bytes32: pass:normal[xref:#ERC7984-_burn-address-address-euint64-bytes32-[`++_burn++`]]
+:_transfer-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984-_transfer-address-address-address-euint64-bytes32-[`++_transfer++`]]
+:_update-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+
+[.contract]
+[[ERC7984]]
+=== `++ERC7984++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/ERC7984.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/ERC7984.sol";
+```
+
+Reference implementation for {IERC7984}.
+
+This contract implements a fungible token where balances and transfers are encrypted using the Zama fhEVM,
+providing confidentiality to users. Token amounts are stored as encrypted, unsigned integers (`euint64`)
+that can only be decrypted by authorized parties.
+
+Key features:
+
+- All balances are encrypted
+- Transfers happen without revealing amounts
+- Support for operators (delegated transfer capabilities with time bounds)
+- Transfer and call pattern
+- Safe overflow/underflow handling for FHE operations
+
+[.contract-index]
+.Functions
+--
+* `++constructor(name_, symbol_)++`
+* `++supportsInterface(interfaceId)++`
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+* `++_update(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984-constructor-string-string-]]
+==== `[.contract-item-name]#++constructor++#++(string name_, string symbol_)++` [.item-kind]#internal#
+
+[.contract-item]
+[[ERC7984-supportsInterface-bytes4-]]
+==== `[.contract-item-name]#++supportsInterface++#++(bytes4 interfaceId) → bool++` [.item-kind]#public#
+
+Returns true if this contract implements the interface defined by
+`interfaceId`. See the corresponding
+https://eips.ethereum.org/EIPS/eip-165#how-interfaces-are-identified[ERC section]
+to learn more about how these ids are created.
+
+This function call must use less than 30 000 gas.
+
+[.contract-item]
+[[ERC7984-name--]]
+==== `[.contract-item-name]#++name++#++() → string++` [.item-kind]#public#
+
+Returns the name of the token.
+
+[.contract-item]
+[[ERC7984-symbol--]]
+==== `[.contract-item-name]#++symbol++#++() → string++` [.item-kind]#public#
+
+Returns the symbol of the token.
+
+[.contract-item]
+[[ERC7984-decimals--]]
+==== `[.contract-item-name]#++decimals++#++() → uint8++` [.item-kind]#public#
+
+Returns the number of decimals of the token. Recommended to be 6.
+
+[.contract-item]
+[[ERC7984-confidentialTotalSupply--]]
+==== `[.contract-item-name]#++confidentialTotalSupply++#++() → euint64++` [.item-kind]#public#
+
+Returns the confidential total supply of the token.
+
+[.contract-item]
+[[ERC7984-confidentialBalanceOf-address-]]
+==== `[.contract-item-name]#++confidentialBalanceOf++#++(address account) → euint64++` [.item-kind]#public#
+
+Returns the confidential balance of the account `account`.
+
+[.contract-item]
+[[ERC7984-isOperator-address-address-]]
+==== `[.contract-item-name]#++isOperator++#++(address holder, address spender) → bool success, euint64 limit++` [.item-kind]#public#
+
+Returns whether `spender` is currently an operator for `holder`, along with its remaining encrypted
+spending allowance. An allowance of `~bytes32(0)` means the operator is not constrained by a limit.
+
+[.contract-item]
+[[ERC7984-setOperator-address-uint48-externalEuint64-bytes-]]
+==== `[.contract-item-name]#++setOperator++#++(address operator, uint48 until, externalEuint64 limit, bytes inputProof)++` [.item-kind]#public#
+
+See {IERC7984-setOperator}. Operators are given ACL allowance (ability to decrypt) for the transferred amount
+of transfers they initiate. For a limited operator, the holder and the operator are also given ACL allowance for
+the limit, which is renewed for the remaining limit after every move the operator initiates.
+
+[.contract-item]
+[[ERC7984-confidentialTransfer-address-externalEuint64-bytes-]]
+==== `[.contract-item-name]#++confidentialTransfer++#++(address to, externalEuint64 encryptedAmount, bytes inputProof) → euint64++` [.item-kind]#public#
+
+Transfers the encrypted amount `encryptedAmount` to `to` with the given input proof `inputProof`.
+
+Returns the encrypted amount that was actually transferred.
+
+NOTE: To transfer an existing encrypted amount, pass its handle as `encryptedAmount` (see
+{HandleHelper-toExternal}) with an empty `inputProof`.
+
+[.contract-item]
+[[ERC7984-confidentialTransfer-address-externalEuint64-bytes-bytes32-]]
+==== `[.contract-item-name]#++confidentialTransfer++#++(address to, externalEuint64 encryptedAmount, bytes inputProof, bytes32 memo) → euint64++` [.item-kind]#public#
+
+Similar to {confidentialTransfer-address-externalEuint64-bytes} but with a `memo` that is emitted in the
+{ConfidentialTransfer} event.
+
+[.contract-item]
+[[ERC7984-confidentialTransferFrom-address-address-externalEuint64-bytes-]]
+==== `[.contract-item-name]#++confidentialTransferFrom++#++(address from, address to, externalEuint64 encryptedAmount, bytes inputProof) → euint64++` [.item-kind]#public#
+
+Transfers the encrypted amount `encryptedAmount` from `from` to `to` with the given input proof
+`inputProof`. `msg.sender` must be either `from` or an operator for `from`.
+
+Returns the encrypted amount that was actually transferred.
+
+[.contract-item]
+[[ERC7984-confidentialTransferFrom-address-address-externalEuint64-bytes-bytes32-]]
+==== `[.contract-item-name]#++confidentialTransferFrom++#++(address from, address to, externalEuint64 encryptedAmount, bytes inputProof, bytes32 memo) → euint64++` [.item-kind]#public#
+
+Similar to {confidentialTransferFrom-address-address-externalEuint64-bytes} but with a `memo` that is
+emitted in the {ConfidentialTransfer} event.
+
+[.contract-item]
+[[ERC7984-confidentialTransferAndCall-address-externalEuint64-bytes-bytes-]]
+==== `[.contract-item-name]#++confidentialTransferAndCall++#++(address to, externalEuint64 encryptedAmount, bytes inputProof, bytes data) → euint64++` [.item-kind]#public#
+
+Similar to {confidentialTransfer-address-externalEuint64-bytes} but with a callback to `to` after
+the transfer.
+
+The callback is made to the {IERC7984Receiver-onConfidentialTransferReceived} function on the
+to address with the actual transferred amount (may differ from the given `encryptedAmount`) and the given
+data `data`.
+
+[.contract-item]
+[[ERC7984-confidentialTransferAndCall-address-externalEuint64-bytes-bytes-bytes32-]]
+==== `[.contract-item-name]#++confidentialTransferAndCall++#++(address to, externalEuint64 encryptedAmount, bytes inputProof, bytes data, bytes32 memo) → euint64++` [.item-kind]#public#
+
+Similar to {confidentialTransferAndCall-address-externalEuint64-bytes-bytes} but with a `memo` that is
+emitted in the {ConfidentialTransfer} event.
+
+[.contract-item]
+[[ERC7984-confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes-]]
+==== `[.contract-item-name]#++confidentialTransferFromAndCall++#++(address from, address to, externalEuint64 encryptedAmount, bytes inputProof, bytes data) → euint64++` [.item-kind]#public#
+
+Similar to {confidentialTransferFrom-address-address-externalEuint64-bytes} but with a callback to `to`
+after the transfer.
+
+[.contract-item]
+[[ERC7984-confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes-bytes32-]]
+==== `[.contract-item-name]#++confidentialTransferFromAndCall++#++(address from, address to, externalEuint64 encryptedAmount, bytes inputProof, bytes data, bytes32 memo) → euint64++` [.item-kind]#public#
+
+Similar to {confidentialTransferFromAndCall-address-address-externalEuint64-bytes-bytes} but with a `memo`
+that is emitted in the {ConfidentialTransfer} event.
+
+[.contract-item]
+[[ERC7984-requestDiscloseEncryptedAmount-euint64-]]
+==== `[.contract-item-name]#++requestDiscloseEncryptedAmount++#++(euint64 encryptedAmount)++` [.item-kind]#public#
+
+Starts the process to disclose an encrypted amount `encryptedAmount` publicly by making it
+publicly decryptable. Emits the {AmountDiscloseRequested} event.
+
+NOTE: Both `msg.sender` and `address(this)` must have permission to access the encrypted amount
+`encryptedAmount` to request disclosure of the encrypted amount `encryptedAmount`.
+
+[.contract-item]
+[[ERC7984-discloseEncryptedAmount-euint64-uint64-bytes-]]
+==== `[.contract-item-name]#++discloseEncryptedAmount++#++(euint64 encryptedAmount, uint64 cleartextAmount, bytes decryptionProof)++` [.item-kind]#public#
+
+Publicly discloses an encrypted value with a given decryption proof. Emits the {AmountDisclosed} event.
+
+NOTE: May not be tied to a prior request via {requestDiscloseEncryptedAmount}.
+
+[.contract-item]
+[[ERC7984-_setOperator-address-address-uint48-euint64-]]
+==== `[.contract-item-name]#++_setOperator++#++(address holder, address operator, uint48 until, euint64 limit)++` [.item-kind]#internal#
+
+Registers `operator` as an operator of `holder` until `until`, with an encrypted spending allowance.
+
+A `limit` of `~bytes32(0)` means the operator is unlimited. That sentinel is not a real handle and cannot be
+granted through the ACL, so the allowances are only set for an actual limit. Limited operators are flagged
+next to `until` in storage, so checking an unlimited operator does not load the limit.
+
+NOTE: A holder is always an operator of itself and has unrestricted access to its own tokens. That cannot be
+changed, therefore setting `holder` as its own operator reverts.
+
+[.contract-item]
+[[ERC7984-_mint-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_mint++#++(address operator, address to, euint64 amount, bytes32 memo) → euint64 transferred++` [.item-kind]#internal#
+
+Mints `amount` to `to`. `operator` is the account that initiated the mint (e.g. `msg.sender`, or the signer
+of an authorization) and is forwarded to {_update}.
+
+NOTE: `_mint` does not validate that `operator` is allowed to mint tokens. This should only be exposed in
+permissioned or validated contexts.
+
+[.contract-item]
+[[ERC7984-_burn-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_burn++#++(address operator, address from, euint64 amount, bytes32 memo) → euint64 transferred++` [.item-kind]#internal#
+
+Burns `amount` from `from`. `operator` is the account that initiated the burn and is forwarded to
+{_update}, which checks that it is authorized to burn `from`'s funds.
+
+[.contract-item]
+[[ERC7984-_transfer-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_transfer++#++(address operator, address from, address to, euint64 amount, bytes32 memo) → euint64 transferred++` [.item-kind]#internal#
+
+Transfers `amount` from `from` to `to`. `operator` is the account that initiated the transfer and is
+forwarded to {_update}, which checks that it is authorized to move `from`'s funds.
+
+[.contract-item]
+[[ERC7984-_update-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_update++#++(address operator, address from, address to, euint64 amount, bytes32 memo) → euint64 transferred++` [.item-kind]#internal#
+
+Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
+
+`operator` is the account that initiated the update. Authorization and operator limits are enforced here, so
+callers do not need to check them. `operator` must be an operator of `from` (see {isOperator}) unless:
+
+* `from` is the zero address (mint)
+* `operator` is `from` (the holder acting on its own tokens)
+* `operator` is the zero address, in which case no authorization is checked
+
+When `operator` is checked, the result depends on its limit:
+
+* Unlimited operators (as reported by {isOperator}) can move any amount, and no
+  allowance is tracked.
+* Limited operators only move `amount` if it fits in their remaining allowance (otherwise nothing is moved). The
+  allowance is then reduced by the amount actually moved, and access to the new allowance is granted to `from`
+  and `operator`.
+
+If `operator` is not `from`, it is given transient access to `transferred`.
+
+WARNING: Passing `address(0)` as `operator` bypasses authorization. Only do so in privileged flows (e.g. an
+admin burn) where the caller has already been authorized.
+
+NOTE: Overrides that reduce `amount` before calling `super._update` reduce the amount taken from the operator
+allowance accordingly.
+
+Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
+
+[.contract-item]
+[[ERC7984-AmountDiscloseRequested-euint64-address-]]
+==== `[.contract-item-name]#++AmountDiscloseRequested++#++(euint64 indexed encryptedAmount, address indexed requester)++` [.item-kind]#event#
+
+Emitted when an encrypted amount `encryptedAmount` is requested for disclosure by `requester`.
+
+[.contract-item]
+[[ERC7984-ERC7984InvalidReceiver-address-]]
+==== `[.contract-item-name]#++ERC7984InvalidReceiver++#++(address receiver)++` [.item-kind]#error#
+
+The given receiver `receiver` is invalid for transfers.
+
+[.contract-item]
+[[ERC7984-ERC7984InvalidSender-address-]]
+==== `[.contract-item-name]#++ERC7984InvalidSender++#++(address sender)++` [.item-kind]#error#
+
+The given sender `sender` is invalid for transfers.
+
+[.contract-item]
+[[ERC7984-ERC7984UnauthorizedSpender-address-address-]]
+==== `[.contract-item-name]#++ERC7984UnauthorizedSpender++#++(address holder, address spender)++` [.item-kind]#error#
+
+The given holder `holder` is not authorized to spend on behalf of `spender`.
+
+[.contract-item]
+[[ERC7984-ERC7984InvalidOperator-address-]]
+==== `[.contract-item-name]#++ERC7984InvalidOperator++#++(address operator)++` [.item-kind]#error#
+
+The given operator `operator` is invalid.
+
+[.contract-item]
+[[ERC7984-ERC7984UnauthorizedUseOfEncryptedAmount-euint64-address-]]
+==== `[.contract-item-name]#++ERC7984UnauthorizedUseOfEncryptedAmount++#++(euint64 amount, address user)++` [.item-kind]#error#
+
+The caller `user` does not have access to the encrypted amount `amount`.
+
+NOTE: Try using the equivalent transfer function with an input proof.
+
+[.contract-item]
+[[ERC7984-ERC7984UnauthorizedCaller-address-]]
+==== `[.contract-item-name]#++ERC7984UnauthorizedCaller++#++(address caller)++` [.item-kind]#error#
+
+The given caller `caller` is not authorized for the current operation.
+
+== Extensions
+:UnwrapRequest: pass:normal[xref:#ERC7984ERC20Wrapper-UnwrapRequest[`++UnwrapRequest++`]]
+:RefundClaimed: pass:normal[xref:#ERC7984ERC20Wrapper-RefundClaimed-address-address-euint64-[`++RefundClaimed++`]]
+:InvalidUnwrapRequest: pass:normal[xref:#ERC7984ERC20Wrapper-InvalidUnwrapRequest-bytes32-[`++InvalidUnwrapRequest++`]]
+:ERC7984TotalSupplyOverflow: pass:normal[xref:#ERC7984ERC20Wrapper-ERC7984TotalSupplyOverflow--[`++ERC7984TotalSupplyOverflow++`]]
+:ERC7984InvalidTransferReceivedData: pass:normal[xref:#ERC7984ERC20Wrapper-ERC7984InvalidTransferReceivedData--[`++ERC7984InvalidTransferReceivedData++`]]
+:constructor: pass:normal[xref:#ERC7984ERC20Wrapper-constructor-contract-IERC20-[`++constructor++`]]
+:onTransferReceived: pass:normal[xref:#ERC7984ERC20Wrapper-onTransferReceived-address-address-uint256-bytes-[`++onTransferReceived++`]]
+:wrap: pass:normal[xref:#ERC7984ERC20Wrapper-wrap-address-uint256-[`++wrap++`]]
+:unwrap: pass:normal[xref:#ERC7984ERC20Wrapper-unwrap-address-address-externalEuint64-bytes-[`++unwrap++`]]
+:claimRefund: pass:normal[xref:#ERC7984ERC20Wrapper-claimRefund-address-[`++claimRefund++`]]
+:finalizeUnwrap: pass:normal[xref:#ERC7984ERC20Wrapper-finalizeUnwrap-bytes32-uint64-bytes-[`++finalizeUnwrap++`]]
+:decimals: pass:normal[xref:#ERC7984ERC20Wrapper-decimals--[`++decimals++`]]
+:rate: pass:normal[xref:#ERC7984ERC20Wrapper-rate--[`++rate++`]]
+:underlying: pass:normal[xref:#ERC7984ERC20Wrapper-underlying--[`++underlying++`]]
+:unwrapAmount: pass:normal[xref:#ERC7984ERC20Wrapper-unwrapAmount-bytes32-[`++unwrapAmount++`]]
+:supportsInterface: pass:normal[xref:#ERC7984ERC20Wrapper-supportsInterface-bytes4-[`++supportsInterface++`]]
+:inferredTotalSupply: pass:normal[xref:#ERC7984ERC20Wrapper-inferredTotalSupply--[`++inferredTotalSupply++`]]
+:maxTotalSupply: pass:normal[xref:#ERC7984ERC20Wrapper-maxTotalSupply--[`++maxTotalSupply++`]]
+:unwrapRequester: pass:normal[xref:#ERC7984ERC20Wrapper-unwrapRequester-bytes32-[`++unwrapRequester++`]]
+:pendingRefund: pass:normal[xref:#ERC7984ERC20Wrapper-pendingRefund-address-[`++pendingRefund++`]]
+:_checkConfidentialTotalSupply: pass:normal[xref:#ERC7984ERC20Wrapper-_checkConfidentialTotalSupply--[`++_checkConfidentialTotalSupply++`]]
+:_update: pass:normal[xref:#ERC7984ERC20Wrapper-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_getOnTransferReceivedWrapRecipient: pass:normal[xref:#ERC7984ERC20Wrapper-_getOnTransferReceivedWrapRecipient-address-address-bytes-[`++_getOnTransferReceivedWrapRecipient++`]]
+:_wrap: pass:normal[xref:#ERC7984ERC20Wrapper-_wrap-address-address-address-uint256-[`++_wrap++`]]
+:_unwrap: pass:normal[xref:#ERC7984ERC20Wrapper-_unwrap-address-address-address-euint64-bytes12-[`++_unwrap++`]]
+:_claimRefund: pass:normal[xref:#ERC7984ERC20Wrapper-_claimRefund-address-address-[`++_claimRefund++`]]
+:_createUnwrapRequest: pass:normal[xref:#ERC7984ERC20Wrapper-_createUnwrapRequest-address-euint64-bytes12-[`++_createUnwrapRequest++`]]
+:_unwrapRequestMetadata: pass:normal[xref:#ERC7984ERC20Wrapper-_unwrapRequestMetadata-bytes32-[`++_unwrapRequestMetadata++`]]
+:_fallbackUnderlyingDecimals: pass:normal[xref:#ERC7984ERC20Wrapper-_fallbackUnderlyingDecimals--[`++_fallbackUnderlyingDecimals++`]]
+:_maxDecimals: pass:normal[xref:#ERC7984ERC20Wrapper-_maxDecimals--[`++_maxDecimals++`]]
+
+:constructor-contract-IERC20: pass:normal[xref:#ERC7984ERC20Wrapper-constructor-contract-IERC20-[`++constructor++`]]
+:onTransferReceived-address-address-uint256-bytes: pass:normal[xref:#ERC7984ERC20Wrapper-onTransferReceived-address-address-uint256-bytes-[`++onTransferReceived++`]]
+:wrap-address-uint256: pass:normal[xref:#ERC7984ERC20Wrapper-wrap-address-uint256-[`++wrap++`]]
+:unwrap-address-address-externalEuint64-bytes: pass:normal[xref:#ERC7984ERC20Wrapper-unwrap-address-address-externalEuint64-bytes-[`++unwrap++`]]
+:claimRefund-address: pass:normal[xref:#ERC7984ERC20Wrapper-claimRefund-address-[`++claimRefund++`]]
+:finalizeUnwrap-bytes32-uint64-bytes: pass:normal[xref:#ERC7984ERC20Wrapper-finalizeUnwrap-bytes32-uint64-bytes-[`++finalizeUnwrap++`]]
+:decimals-: pass:normal[xref:#ERC7984ERC20Wrapper-decimals--[`++decimals++`]]
+:rate-: pass:normal[xref:#ERC7984ERC20Wrapper-rate--[`++rate++`]]
+:underlying-: pass:normal[xref:#ERC7984ERC20Wrapper-underlying--[`++underlying++`]]
+:unwrapAmount-bytes32: pass:normal[xref:#ERC7984ERC20Wrapper-unwrapAmount-bytes32-[`++unwrapAmount++`]]
+:supportsInterface-bytes4: pass:normal[xref:#ERC7984ERC20Wrapper-supportsInterface-bytes4-[`++supportsInterface++`]]
+:inferredTotalSupply-: pass:normal[xref:#ERC7984ERC20Wrapper-inferredTotalSupply--[`++inferredTotalSupply++`]]
+:maxTotalSupply-: pass:normal[xref:#ERC7984ERC20Wrapper-maxTotalSupply--[`++maxTotalSupply++`]]
+:unwrapRequester-bytes32: pass:normal[xref:#ERC7984ERC20Wrapper-unwrapRequester-bytes32-[`++unwrapRequester++`]]
+:pendingRefund-address: pass:normal[xref:#ERC7984ERC20Wrapper-pendingRefund-address-[`++pendingRefund++`]]
+:_checkConfidentialTotalSupply-: pass:normal[xref:#ERC7984ERC20Wrapper-_checkConfidentialTotalSupply--[`++_checkConfidentialTotalSupply++`]]
+:_update-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984ERC20Wrapper-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_getOnTransferReceivedWrapRecipient-address-address-bytes: pass:normal[xref:#ERC7984ERC20Wrapper-_getOnTransferReceivedWrapRecipient-address-address-bytes-[`++_getOnTransferReceivedWrapRecipient++`]]
+:_wrap-address-address-address-uint256: pass:normal[xref:#ERC7984ERC20Wrapper-_wrap-address-address-address-uint256-[`++_wrap++`]]
+:_unwrap-address-address-address-euint64-bytes12: pass:normal[xref:#ERC7984ERC20Wrapper-_unwrap-address-address-address-euint64-bytes12-[`++_unwrap++`]]
+:_claimRefund-address-address: pass:normal[xref:#ERC7984ERC20Wrapper-_claimRefund-address-address-[`++_claimRefund++`]]
+:_createUnwrapRequest-address-euint64-bytes12: pass:normal[xref:#ERC7984ERC20Wrapper-_createUnwrapRequest-address-euint64-bytes12-[`++_createUnwrapRequest++`]]
+:_unwrapRequestMetadata-bytes32: pass:normal[xref:#ERC7984ERC20Wrapper-_unwrapRequestMetadata-bytes32-[`++_unwrapRequestMetadata++`]]
+:_fallbackUnderlyingDecimals-: pass:normal[xref:#ERC7984ERC20Wrapper-_fallbackUnderlyingDecimals--[`++_fallbackUnderlyingDecimals++`]]
+:_maxDecimals-: pass:normal[xref:#ERC7984ERC20Wrapper-_maxDecimals--[`++_maxDecimals++`]]
+
+[.contract]
+[[ERC7984ERC20Wrapper]]
+=== `++ERC7984ERC20Wrapper++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol";
+```
+
+A wrapper contract built on top of {ERC7984} that allows wrapping an `ERC20` token
+into an `ERC7984` token. The wrapper contract implements the `IERC1363Receiver` interface
+which allows users to transfer `ERC1363` tokens directly to the wrapper with a callback to wrap the tokens.
+
+WARNING: Minting assumes the full amount of the underlying token transfer has been received, hence some non-standard
+tokens such as fee-on-transfer or other deflationary-type tokens are not supported by this wrapper.
+
+NOTE: Minting can fail silently, for example when an {ERC7984Hooked} module such as {ERC7984BalanceCapHookModule}
+or {ERC7984HolderCapHookModule} rejects it. Without such modules or overrides of {_update} or
+{_checkConfidentialTotalSupply}, it cannot: a total supply overflow reverts. Any amount that is not minted when
+wrapping is credited to the sender of the underlying tokens as a {pendingRefund}, which can be redeemed for the
+underlying tokens with {claimRefund}.
+
+WARNING: Contracts that wrap, either through {wrap} or an `ERC1363` transfer, may only assume that minting never
+fails silently after analyzing the wrapper they use (its hooks, modules and overrides). Contracts that accept
+arbitrary wrappers must state this assumption as a requirement on the wrappers they are used with. Otherwise,
+they must handle failed mints
+
+[.contract-index]
+.Functions
+--
+* `++constructor(underlying_)++`
+* `++onTransferReceived(operator, from, amount, data)++`
+* `++wrap(to, amount)++`
+* `++unwrap(from, to, encryptedAmount, inputProof)++`
+* `++claimRefund(recipient)++`
+* `++finalizeUnwrap(unwrapRequestId, unwrapAmountCleartext, decryptionProof)++`
+* `++decimals()++`
+* `++rate()++`
+* `++underlying()++`
+* `++unwrapAmount(unwrapRequestId)++`
+* `++supportsInterface(interfaceId)++`
+* `++inferredTotalSupply()++`
+* `++maxTotalSupply()++`
+* `++unwrapRequester(unwrapRequestId)++`
+* `++pendingRefund(account)++`
+* `++_checkConfidentialTotalSupply()++`
+* `++_update(operator, from, to, amount, memo)++`
+* `++_getOnTransferReceivedWrapRecipient(, from, data)++`
+* `++_wrap(operator, from, to, amount)++`
+* `++_unwrap(operator, from, to, amount, unwrapMetadata)++`
+* `++_claimRefund(account, recipient)++`
+* `++_createUnwrapRequest(to, amount, unwrapMetadata)++`
+* `++_unwrapRequestMetadata(unwrapRequestId)++`
+* `++_fallbackUnderlyingDecimals()++`
+* `++_maxDecimals()++`
+
+[.contract-subindex-inherited]
+.IERC1363Receiver
+
+[.contract-subindex-inherited]
+.IERC7984ERC20Wrapper
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++name()++`
+* `++symbol()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++RefundClaimed(account, recipient, amount)++`
+
+[.contract-subindex-inherited]
+.IERC1363Receiver
+
+[.contract-subindex-inherited]
+.IERC7984ERC20Wrapper
+* `++Wrap(to, underlyingAmount, encryptedWrappedAmount)++`
+* `++UnwrapRequested(receiver, unwrapRequestId, amount)++`
+* `++UnwrapFinalized(receiver, unwrapRequestId, encryptedAmount, cleartextAmount)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++InvalidUnwrapRequest(unwrapRequestId)++`
+* `++ERC7984TotalSupplyOverflow()++`
+* `++ERC7984InvalidTransferReceivedData()++`
+
+[.contract-subindex-inherited]
+.IERC1363Receiver
+
+[.contract-subindex-inherited]
+.IERC7984ERC20Wrapper
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-constructor-contract-IERC20-]]
+==== `[.contract-item-name]#++constructor++#++(contract IERC20 underlying_)++` [.item-kind]#internal#
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-onTransferReceived-address-address-uint256-bytes-]]
+==== `[.contract-item-name]#++onTransferReceived++#++(address operator, address from, uint256 amount, bytes data) → bytes4++` [.item-kind]#public#
+
+`ERC1363` callback function which wraps tokens to the address resolved by
+{_getOnTransferReceivedWrapRecipient}. This function refunds any excess tokens sent beyond the nearest
+multiple of {rate} to `from`. See {wrap} for more details on wrapping tokens.
+
+Any amount that is not minted is added to the {pendingRefund} of `from` (the account that sent the underlying
+tokens).
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-wrap-address-uint256-]]
+==== `[.contract-item-name]#++wrap++#++(address to, uint256 amount) → euint64++` [.item-kind]#public#
+
+See {IERC7984ERC20Wrapper-wrap}. Tokens are exchanged at a fixed rate specified by {rate} such that
+`amount / rate()` confidential tokens are sent. The amount transferred in is rounded down to the nearest
+multiple of {rate}.
+
+Returns the amount of wrapped token sent. Any amount that is not minted is added to the {pendingRefund} of the
+caller.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-unwrap-address-address-externalEuint64-bytes-]]
+==== `[.contract-item-name]#++unwrap++#++(address from, address to, externalEuint64 encryptedAmount, bytes inputProof) → bytes32++` [.item-kind]#public#
+
+See {IERC7984ERC20Wrapper-unwrap}. `amount * rate()` underlying tokens are sent to `to`.
+
+NOTE: The unwrap request created by this function must be finalized by calling {finalizeUnwrap}.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-claimRefund-address-]]
+==== `[.contract-item-name]#++claimRefund++#++(address recipient) → bytes32++` [.item-kind]#public#
+
+Claims the caller's {pendingRefund} in full by creating an unwrap request for it, which sends the refunded
+underlying tokens to `recipient`. Returns the unwrap request id. See {_claimRefund}.
+
+NOTE: The unwrap request created by this function must be finalized by calling {finalizeUnwrap}.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-finalizeUnwrap-bytes32-uint64-bytes-]]
+==== `[.contract-item-name]#++finalizeUnwrap++#++(bytes32 unwrapRequestId, uint64 unwrapAmountCleartext, bytes decryptionProof)++` [.item-kind]#public#
+
+Finalizes an unwrap request identified by `unwrapRequestId` with the given `unwrapAmountCleartext` and `decryptionProof`.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-decimals--]]
+==== `[.contract-item-name]#++decimals++#++() → uint8++` [.item-kind]#public#
+
+Returns the number of decimals of the token. Recommended to be 6.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-rate--]]
+==== `[.contract-item-name]#++rate++#++() → uint256++` [.item-kind]#public#
+
+Returns the rate at which the underlying token is converted to the wrapped token.
+For example, if the `rate` is 1000, then 1000 units of the underlying token equal 1 unit of the wrapped token.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-underlying--]]
+==== `[.contract-item-name]#++underlying++#++() → address++` [.item-kind]#public#
+
+Returns the address of the underlying ERC-20 token that is being wrapped.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-unwrapAmount-bytes32-]]
+==== `[.contract-item-name]#++unwrapAmount++#++(bytes32 unwrapRequestId) → euint64++` [.item-kind]#public#
+
+Returns the amount of wrapper tokens that were unwrapped for a given `unwrapRequestId`.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-supportsInterface-bytes4-]]
+==== `[.contract-item-name]#++supportsInterface++#++(bytes4 interfaceId) → bool++` [.item-kind]#public#
+
+Returns true if this contract implements the interface defined by
+`interfaceId`. See the corresponding
+https://eips.ethereum.org/EIPS/eip-165#how-interfaces-are-identified[ERC section]
+to learn more about how these ids are created.
+
+This function call must use less than 30 000 gas.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-inferredTotalSupply--]]
+==== `[.contract-item-name]#++inferredTotalSupply++#++() → uint256++` [.item-kind]#public#
+
+Returns the underlying balance divided by the {rate}, a value greater or equal to the actual
+{confidentialTotalSupply}.
+
+NOTE: The return value of this function can be inflated by directly sending underlying tokens to the wrapper contract.
+Reductions will lag compared to {confidentialTotalSupply} since it is updated on {unwrap} while this function updates
+on {finalizeUnwrap}.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-maxTotalSupply--]]
+==== `[.contract-item-name]#++maxTotalSupply++#++() → uint256++` [.item-kind]#public#
+
+Returns the maximum total supply of wrapped tokens supported by the encrypted datatype.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-unwrapRequester-bytes32-]]
+==== `[.contract-item-name]#++unwrapRequester++#++(bytes32 unwrapRequestId) → address++` [.item-kind]#public#
+
+Gets the address that will receive the ERC-20 tokens associated with a pending unwrap request identified by
+`unwrapRequestId`. Returns `address(0)` if there is no pending unwrap request with id `unwrapRequestId`.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-pendingRefund-address-]]
+==== `[.contract-item-name]#++pendingRefund++#++(address account) → euint64++` [.item-kind]#public#
+
+The amount `account` paid for that was not minted because {_mint} failed, denominated in this token.
+Claiming it with {claimRefund} sends `pendingRefund(account) * rate()` underlying tokens. This amount is not
+reflected in {confidentialBalanceOf}. See {_wrap}.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_checkConfidentialTotalSupply--]]
+==== `[.contract-item-name]#++_checkConfidentialTotalSupply++#++()++` [.item-kind]#internal#
+
+This function must revert if the new {confidentialTotalSupply} is invalid (overflow occurred).
+
+NOTE: Overflow can be detected here since the wrapper holdings are non-confidential. In other cases, it may be impossible
+to infer total supply overflow synchronously. This function may revert even if the {confidentialTotalSupply} did
+not overflow.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_update-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_update++#++(address operator, address from, address to, euint64 amount, bytes32 memo) → euint64++` [.item-kind]#internal#
+
+Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
+
+`operator` is the account that initiated the update. Authorization and operator limits are enforced here, so
+callers do not need to check them. `operator` must be an operator of `from` (see {isOperator}) unless:
+
+* `from` is the zero address (mint)
+* `operator` is `from` (the holder acting on its own tokens)
+* `operator` is the zero address, in which case no authorization is checked
+
+When `operator` is checked, the result depends on its limit:
+
+* Unlimited operators (as reported by {isOperator}) can move any amount, and no
+  allowance is tracked.
+* Limited operators only move `amount` if it fits in their remaining allowance (otherwise nothing is moved). The
+  allowance is then reduced by the amount actually moved, and access to the new allowance is granted to `from`
+  and `operator`.
+
+If `operator` is not `from`, it is given transient access to `transferred`.
+
+WARNING: Passing `address(0)` as `operator` bypasses authorization. Only do so in privileged flows (e.g. an
+admin burn) where the caller has already been authorized.
+
+NOTE: Overrides that reduce `amount` before calling `super._update` reduce the amount taken from the operator
+allowance accordingly.
+
+Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_getOnTransferReceivedWrapRecipient-address-address-bytes-]]
+==== `[.contract-item-name]#++_getOnTransferReceivedWrapRecipient++#++(address, address from, bytes data) → address++` [.item-kind]#internal#
+
+Resolves the wrap recipient from an ERC-1363 `onTransferReceived` callback.
+
+Default encoding:
+
+* empty `data`: wrap to `from`
+* exactly 20 bytes: wrap to the recipient encoded in `data`
+* otherwise: revert with {ERC7984InvalidTransferReceivedData}
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_wrap-address-address-address-uint256-]]
+==== `[.contract-item-name]#++_wrap++#++(address operator, address from, address to, uint256 amount) → euint64++` [.item-kind]#internal#
+
+Internal logic for handling wrapping of tokens. Sourcing of the underlying token must be handled by the caller.
+The `amount` parameter is the amount of underlying tokens to wrap. `operator` is the account that initiated the
+wrap (`msg.sender` for {wrap}, the ERC-1363 `operator` for {onTransferReceived}) and `from` is the account that
+sent the underlying tokens (`msg.sender` for {wrap}, the ERC-1363 `from` for {onTransferReceived}).
+
+Any amount that {_mint} fails to mint to `to` is added to the {pendingRefund} of `from`, so the underlying tokens
+already pulled into the wrapper remain redeemable through {claimRefund}.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_unwrap-address-address-address-euint64-bytes12-]]
+==== `[.contract-item-name]#++_unwrap++#++(address operator, address from, address to, euint64 amount, bytes12 unwrapMetadata) → bytes32++` [.item-kind]#internal#
+
+Internal logic for handling the creation of unwrap requests. Returns the unwrap request id.
+`operator` is the account that initiated the unwrap (`msg.sender` for {unwrap}). It must be `from` or one of its
+operators, and the amount it unwraps on behalf of `from` is taken out of its operator allowance.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_claimRefund-address-address-]]
+==== `[.contract-item-name]#++_claimRefund++#++(address account, address recipient) → bytes32++` [.item-kind]#internal#
+
+Claims the full {pendingRefund} of `account` by creating an unwrap request for it, which sends the refunded
+underlying tokens to `recipient`. Returns the unwrap request id.
+
+NOTE: If `account` has no pending refund recorded (it has not sent underlying tokens to wrap since its last
+claim), the request is created for a trivially encrypted zero. That handle is the same for every such claim in a
+block, and so is the unwrap request id derived from it: only the first such claim in a block succeeds, later
+ones revert.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_createUnwrapRequest-address-euint64-bytes12-]]
+==== `[.contract-item-name]#++_createUnwrapRequest++#++(address to, euint64 amount, bytes12 unwrapMetadata) → bytes32++` [.item-kind]#internal#
+
+Creates an unwrap request for `amount`, which sends `amount * rate()` underlying tokens to `to` once
+finalized with {finalizeUnwrap}. Returns the unwrap request id. The caller must have taken `amount` out of
+the confidential supply or out of a {pendingRefund}.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_unwrapRequestMetadata-bytes32-]]
+==== `[.contract-item-name]#++_unwrapRequestMetadata++#++(bytes32 unwrapRequestId) → bytes12++` [.item-kind]#internal#
+
+Returns the metadata associated with a pending unwrap request identified by `unwrapRequestId`.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_fallbackUnderlyingDecimals--]]
+==== `[.contract-item-name]#++_fallbackUnderlyingDecimals++#++() → uint8++` [.item-kind]#internal#
+
+Returns the default number of decimals of the underlying ERC-20 token that is being wrapped.
+Used as a default fallback when {_tryGetAssetDecimals} fails to fetch decimals of the underlying
+ERC-20 token.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-_maxDecimals--]]
+==== `[.contract-item-name]#++_maxDecimals++#++() → uint8++` [.item-kind]#internal#
+
+Returns the maximum number that will be used for {decimals} by the wrapper.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-RefundClaimed-address-address-euint64-]]
+==== `[.contract-item-name]#++RefundClaimed++#++(address indexed account, address indexed recipient, euint64 amount)++` [.item-kind]#event#
+
+Emitted when `account` claims its pending refund of `amount` wrapped tokens, to be sent to `recipient` as
+`amount * rate()` underlying tokens.
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-InvalidUnwrapRequest-bytes32-]]
+==== `[.contract-item-name]#++InvalidUnwrapRequest++#++(bytes32 unwrapRequestId)++` [.item-kind]#error#
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-ERC7984TotalSupplyOverflow--]]
+==== `[.contract-item-name]#++ERC7984TotalSupplyOverflow++#++()++` [.item-kind]#error#
+
+[.contract-item]
+[[ERC7984ERC20Wrapper-ERC7984InvalidTransferReceivedData--]]
+==== `[.contract-item-name]#++ERC7984InvalidTransferReceivedData++#++()++` [.item-kind]#error#
+
+:TokensFrozen: pass:normal[xref:#ERC7984Freezable-TokensFrozen-address-euint64-[`++TokensFrozen++`]]
+:confidentialFrozen: pass:normal[xref:#ERC7984Freezable-confidentialFrozen-address-[`++confidentialFrozen++`]]
+:confidentialAvailable: pass:normal[xref:#ERC7984Freezable-confidentialAvailable-address-[`++confidentialAvailable++`]]
+:_confidentialAvailable: pass:normal[xref:#ERC7984Freezable-_confidentialAvailable-address-[`++_confidentialAvailable++`]]
+:_setConfidentialFrozen: pass:normal[xref:#ERC7984Freezable-_setConfidentialFrozen-address-euint64-[`++_setConfidentialFrozen++`]]
+:_update: pass:normal[xref:#ERC7984Freezable-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+
+:confidentialFrozen-address: pass:normal[xref:#ERC7984Freezable-confidentialFrozen-address-[`++confidentialFrozen++`]]
+:confidentialAvailable-address: pass:normal[xref:#ERC7984Freezable-confidentialAvailable-address-[`++confidentialAvailable++`]]
+:_confidentialAvailable-address: pass:normal[xref:#ERC7984Freezable-_confidentialAvailable-address-[`++_confidentialAvailable++`]]
+:_setConfidentialFrozen-address-euint64: pass:normal[xref:#ERC7984Freezable-_setConfidentialFrozen-address-euint64-[`++_setConfidentialFrozen++`]]
+:_update-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984Freezable-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+
+[.contract]
+[[ERC7984Freezable]]
+=== `++ERC7984Freezable++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984Freezable.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984Freezable.sol";
+```
+
+Extension of {ERC7984} that implements a confidential
+freezing mechanism that can be managed by calling the internal function
+{_setConfidentialFrozen} by an inheriting contract.
+
+The freezing mechanism provides the guarantee that a specific confidential
+amount of tokens held by an account won't be transferable until those
+tokens are unfrozen.
+
+Inspired by https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/ERC20/extensions/ERC20Freezable.sol
+
+[.contract-index]
+.Functions
+--
+* `++confidentialFrozen(account)++`
+* `++confidentialAvailable(account)++`
+* `++_confidentialAvailable(account)++`
+* `++_setConfidentialFrozen(account, encryptedAmount)++`
+* `++_update(operator, from, to, encryptedAmount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++supportsInterface(interfaceId)++`
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++TokensFrozen(account, encryptedAmount)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984Freezable-confidentialFrozen-address-]]
+==== `[.contract-item-name]#++confidentialFrozen++#++(address account) → euint64++` [.item-kind]#public#
+
+Returns the confidential frozen balance of an account.
+
+[.contract-item]
+[[ERC7984Freezable-confidentialAvailable-address-]]
+==== `[.contract-item-name]#++confidentialAvailable++#++(address account) → euint64++` [.item-kind]#public#
+
+Returns the confidential available (unfrozen) balance of an account. Gives ACL allowance to `account`.
+
+[.contract-item]
+[[ERC7984Freezable-_confidentialAvailable-address-]]
+==== `[.contract-item-name]#++_confidentialAvailable++#++(address account) → euint64++` [.item-kind]#internal#
+
+Internal function to calculate the available balance of an account. Does not give any allowances.
+
+[.contract-item]
+[[ERC7984Freezable-_setConfidentialFrozen-address-euint64-]]
+==== `[.contract-item-name]#++_setConfidentialFrozen++#++(address account, euint64 encryptedAmount)++` [.item-kind]#internal#
+
+Internal function to freeze a confidential amount of tokens for an account.
+
+[.contract-item]
+[[ERC7984Freezable-_update-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_update++#++(address operator, address from, address to, euint64 encryptedAmount, bytes32 memo) → euint64++` [.item-kind]#internal#
+
+See {ERC7984-_update}.
+
+The `from` account must have sufficient unfrozen balance,
+otherwise 0 tokens are transferred.
+The default freezing behavior can be changed (for a pass-through for instance) by overriding
+{_confidentialAvailable}. The internal function is used for actual gating (not the public function)
+to avoid unnecessarily granting ACL allowances.
+
+[.contract-item]
+[[ERC7984Freezable-TokensFrozen-address-euint64-]]
+==== `[.contract-item-name]#++TokensFrozen++#++(address indexed account, euint64 encryptedAmount)++` [.item-kind]#event#
+
+Emitted when a confidential amount of token is frozen for an account
+
+:ERC7984ObserverAccessObserverSet: pass:normal[xref:#ERC7984ObserverAccess-ERC7984ObserverAccessObserverSet-address-address-address-[`++ERC7984ObserverAccessObserverSet++`]]
+:Unauthorized: pass:normal[xref:#ERC7984ObserverAccess-Unauthorized--[`++Unauthorized++`]]
+:setObserver: pass:normal[xref:#ERC7984ObserverAccess-setObserver-address-address-[`++setObserver++`]]
+:observer: pass:normal[xref:#ERC7984ObserverAccess-observer-address-[`++observer++`]]
+:_update: pass:normal[xref:#ERC7984ObserverAccess-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+
+:setObserver-address-address: pass:normal[xref:#ERC7984ObserverAccess-setObserver-address-address-[`++setObserver++`]]
+:observer-address: pass:normal[xref:#ERC7984ObserverAccess-observer-address-[`++observer++`]]
+:_update-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984ObserverAccess-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+
+[.contract]
+[[ERC7984ObserverAccess]]
+=== `++ERC7984ObserverAccess++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984ObserverAccess.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984ObserverAccess.sol";
+```
+
+Extension of {ERC7984} that allows each account to add an observer who is given
+permanent ACL access to its transfer and balance amounts. An observer can be added or removed at any point in time.
+
+[.contract-index]
+.Functions
+--
+* `++setObserver(account, newObserver)++`
+* `++observer(account)++`
+* `++_update(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++supportsInterface(interfaceId)++`
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++ERC7984ObserverAccessObserverSet(account, oldObserver, newObserver)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++Unauthorized()++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984ObserverAccess-setObserver-address-address-]]
+==== `[.contract-item-name]#++setObserver++#++(address account, address newObserver)++` [.item-kind]#public#
+
+Sets the observer for the given account `account` to `newObserver`. Can be called by the
+account or the existing observer to abdicate the observer role (may only set to `address(0)`).
+
+[.contract-item]
+[[ERC7984ObserverAccess-observer-address-]]
+==== `[.contract-item-name]#++observer++#++(address account) → address++` [.item-kind]#public#
+
+Returns the observer for the given account `account`.
+
+[.contract-item]
+[[ERC7984ObserverAccess-_update-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_update++#++(address operator, address from, address to, euint64 amount, bytes32 memo) → euint64 transferred++` [.item-kind]#internal#
+
+Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
+
+`operator` is the account that initiated the update. Authorization and operator limits are enforced here, so
+callers do not need to check them. `operator` must be an operator of `from` (see {isOperator}) unless:
+
+* `from` is the zero address (mint)
+* `operator` is `from` (the holder acting on its own tokens)
+* `operator` is the zero address, in which case no authorization is checked
+
+When `operator` is checked, the result depends on its limit:
+
+* Unlimited operators (as reported by {isOperator}) can move any amount, and no
+  allowance is tracked.
+* Limited operators only move `amount` if it fits in their remaining allowance (otherwise nothing is moved). The
+  allowance is then reduced by the amount actually moved, and access to the new allowance is granted to `from`
+  and `operator`.
+
+If `operator` is not `from`, it is given transient access to `transferred`.
+
+WARNING: Passing `address(0)` as `operator` bypasses authorization. Only do so in privileged flows (e.g. an
+admin burn) where the caller has already been authorized.
+
+NOTE: Overrides that reduce `amount` before calling `super._update` reduce the amount taken from the operator
+allowance accordingly.
+
+Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
+
+[.contract-item]
+[[ERC7984ObserverAccess-ERC7984ObserverAccessObserverSet-address-address-address-]]
+==== `[.contract-item-name]#++ERC7984ObserverAccessObserverSet++#++(address account, address oldObserver, address newObserver)++` [.item-kind]#event#
+
+Emitted when the observer is changed for the given account `account`.
+
+[.contract-item]
+[[ERC7984ObserverAccess-Unauthorized--]]
+==== `[.contract-item-name]#++Unauthorized++#++()++` [.item-kind]#error#
+
+Thrown when an account tries to set a `newObserver` for a given `account` without proper authority.
+
+:Restriction: pass:normal[xref:#ERC7984Restricted-Restriction[`++Restriction++`]]
+:UserRestrictionUpdated: pass:normal[xref:#ERC7984Restricted-UserRestrictionUpdated-address-enum-ERC7984Restricted-Restriction-[`++UserRestrictionUpdated++`]]
+:UserRestricted: pass:normal[xref:#ERC7984Restricted-UserRestricted-address-[`++UserRestricted++`]]
+:getRestriction: pass:normal[xref:#ERC7984Restricted-getRestriction-address-[`++getRestriction++`]]
+:canTransact: pass:normal[xref:#ERC7984Restricted-canTransact-address-[`++canTransact++`]]
+:_update: pass:normal[xref:#ERC7984Restricted-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_setRestriction: pass:normal[xref:#ERC7984Restricted-_setRestriction-address-enum-ERC7984Restricted-Restriction-[`++_setRestriction++`]]
+:_blockUser: pass:normal[xref:#ERC7984Restricted-_blockUser-address-[`++_blockUser++`]]
+:_allowUser: pass:normal[xref:#ERC7984Restricted-_allowUser-address-[`++_allowUser++`]]
+:_resetUser: pass:normal[xref:#ERC7984Restricted-_resetUser-address-[`++_resetUser++`]]
+:_checkRestriction: pass:normal[xref:#ERC7984Restricted-_checkRestriction-address-[`++_checkRestriction++`]]
+:_checkSenderRestriction: pass:normal[xref:#ERC7984Restricted-_checkSenderRestriction-address-[`++_checkSenderRestriction++`]]
+:_checkRecipientRestriction: pass:normal[xref:#ERC7984Restricted-_checkRecipientRestriction-address-[`++_checkRecipientRestriction++`]]
+
+:getRestriction-address: pass:normal[xref:#ERC7984Restricted-getRestriction-address-[`++getRestriction++`]]
+:canTransact-address: pass:normal[xref:#ERC7984Restricted-canTransact-address-[`++canTransact++`]]
+:_update-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984Restricted-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_setRestriction-address-enum-ERC7984Restricted-Restriction: pass:normal[xref:#ERC7984Restricted-_setRestriction-address-enum-ERC7984Restricted-Restriction-[`++_setRestriction++`]]
+:_blockUser-address: pass:normal[xref:#ERC7984Restricted-_blockUser-address-[`++_blockUser++`]]
+:_allowUser-address: pass:normal[xref:#ERC7984Restricted-_allowUser-address-[`++_allowUser++`]]
+:_resetUser-address: pass:normal[xref:#ERC7984Restricted-_resetUser-address-[`++_resetUser++`]]
+:_checkRestriction-address: pass:normal[xref:#ERC7984Restricted-_checkRestriction-address-[`++_checkRestriction++`]]
+:_checkSenderRestriction-address: pass:normal[xref:#ERC7984Restricted-_checkSenderRestriction-address-[`++_checkSenderRestriction++`]]
+:_checkRecipientRestriction-address: pass:normal[xref:#ERC7984Restricted-_checkRecipientRestriction-address-[`++_checkRecipientRestriction++`]]
+
+[.contract]
+[[ERC7984Restricted]]
+=== `++ERC7984Restricted++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984Restricted.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984Restricted.sol";
+```
+
+Extension of {ERC7984} that implements user account transfer restrictions through the
+{canTransact} function. Inspired by
+https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/ERC20/extensions/ERC20Restricted.sol.
+
+By default, each account has no explicit restriction. The {canTransact} function acts as
+a blocklist. Developers can override {canTransact} to check that `restriction == ALLOWED`
+to implement an allowlist.
+
+[.contract-index]
+.Functions
+--
+* `++getRestriction(account)++`
+* `++canTransact(account)++`
+* `++_update(operator, from, to, value, memo)++`
+* `++_setRestriction(account, restriction)++`
+* `++_blockUser(account)++`
+* `++_allowUser(account)++`
+* `++_resetUser(account)++`
+* `++_checkRestriction(account)++`
+* `++_checkSenderRestriction(account)++`
+* `++_checkRecipientRestriction(account)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++supportsInterface(interfaceId)++`
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++UserRestrictionUpdated(account, restriction)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++UserRestricted(account)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984Restricted-getRestriction-address-]]
+==== `[.contract-item-name]#++getRestriction++#++(address account) → enum ERC7984Restricted.Restriction++` [.item-kind]#public#
+
+Returns the restriction of a user account.
+
+[.contract-item]
+[[ERC7984Restricted-canTransact-address-]]
+==== `[.contract-item-name]#++canTransact++#++(address account) → bool++` [.item-kind]#public#
+
+Returns whether a user account is allowed to receive or send tokens.
+
+Default implementation only disallows explicitly BLOCKED accounts (i.e. a blocklist).
+
+[.contract-item]
+[[ERC7984Restricted-_update-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_update++#++(address operator, address from, address to, euint64 value, bytes32 memo) → euint64++` [.item-kind]#internal#
+
+See {ERC7984-_update}. Enforces transfer restrictions.
+
+Requirements:
+
+* `from` must be allowed to transfer tokens (see {canTransact}).
+* `to` must be allowed to receive tokens (see {canTransact}).
+
+[.contract-item]
+[[ERC7984Restricted-_setRestriction-address-enum-ERC7984Restricted-Restriction-]]
+==== `[.contract-item-name]#++_setRestriction++#++(address account, enum ERC7984Restricted.Restriction restriction)++` [.item-kind]#internal#
+
+Updates the restriction of a user account.
+
+[.contract-item]
+[[ERC7984Restricted-_blockUser-address-]]
+==== `[.contract-item-name]#++_blockUser++#++(address account)++` [.item-kind]#internal#
+
+Convenience function to block a user account (set to BLOCKED).
+
+[.contract-item]
+[[ERC7984Restricted-_allowUser-address-]]
+==== `[.contract-item-name]#++_allowUser++#++(address account)++` [.item-kind]#internal#
+
+Convenience function to allow a user account (set to ALLOWED).
+
+[.contract-item]
+[[ERC7984Restricted-_resetUser-address-]]
+==== `[.contract-item-name]#++_resetUser++#++(address account)++` [.item-kind]#internal#
+
+Convenience function to reset a user account to default restriction.
+
+[.contract-item]
+[[ERC7984Restricted-_checkRestriction-address-]]
+==== `[.contract-item-name]#++_checkRestriction++#++(address account)++` [.item-kind]#internal#
+
+Checks if a user account is restricted. Reverts with {UserRestricted} if so.
+
+[.contract-item]
+[[ERC7984Restricted-_checkSenderRestriction-address-]]
+==== `[.contract-item-name]#++_checkSenderRestriction++#++(address account)++` [.item-kind]#internal#
+
+Internal function which checks restriction of the `from` account before a transfer.
+Working with {_update} function.
+
+[.contract-item]
+[[ERC7984Restricted-_checkRecipientRestriction-address-]]
+==== `[.contract-item-name]#++_checkRecipientRestriction++#++(address account)++` [.item-kind]#internal#
+
+Internal function which checks restriction of the `to` account before a transfer.
+Working with {_update} function.
+
+[.contract-item]
+[[ERC7984Restricted-UserRestrictionUpdated-address-enum-ERC7984Restricted-Restriction-]]
+==== `[.contract-item-name]#++UserRestrictionUpdated++#++(address indexed account, enum ERC7984Restricted.Restriction restriction)++` [.item-kind]#event#
+
+Emitted when a user account's restriction is updated.
+
+[.contract-item]
+[[ERC7984Restricted-UserRestricted-address-]]
+==== `[.contract-item-name]#++UserRestricted++#++(address account)++` [.item-kind]#error#
+
+The operation failed because the user account is restricted.
+
+:OmnibusConfidentialTransfer: pass:normal[xref:#ERC7984Omnibus-OmnibusConfidentialTransfer-address-address-eaddress-eaddress-euint64-[`++OmnibusConfidentialTransfer++`]]
+:confidentialTransferOmnibus: pass:normal[xref:#ERC7984Omnibus-confidentialTransferOmnibus-address-externalEaddress-externalEaddress-externalEuint64-bytes-[`++confidentialTransferOmnibus++`]]
+:confidentialTransferFromOmnibus: pass:normal[xref:#ERC7984Omnibus-confidentialTransferFromOmnibus-address-address-externalEaddress-externalEaddress-externalEuint64-bytes-[`++confidentialTransferFromOmnibus++`]]
+:_confidentialTransferFromOmnibus: pass:normal[xref:#ERC7984Omnibus-_confidentialTransferFromOmnibus-address-address-eaddress-eaddress-euint64-[`++_confidentialTransferFromOmnibus++`]]
+
+:confidentialTransferOmnibus-address-externalEaddress-externalEaddress-externalEuint64-bytes: pass:normal[xref:#ERC7984Omnibus-confidentialTransferOmnibus-address-externalEaddress-externalEaddress-externalEuint64-bytes-[`++confidentialTransferOmnibus++`]]
+:confidentialTransferFromOmnibus-address-address-externalEaddress-externalEaddress-externalEuint64-bytes: pass:normal[xref:#ERC7984Omnibus-confidentialTransferFromOmnibus-address-address-externalEaddress-externalEaddress-externalEuint64-bytes-[`++confidentialTransferFromOmnibus++`]]
+:_confidentialTransferFromOmnibus-address-address-eaddress-eaddress-euint64: pass:normal[xref:#ERC7984Omnibus-_confidentialTransferFromOmnibus-address-address-eaddress-eaddress-euint64-[`++_confidentialTransferFromOmnibus++`]]
+
+[.contract]
+[[ERC7984Omnibus]]
+=== `++ERC7984Omnibus++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984Omnibus.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984Omnibus.sol";
+```
+
+Extension of {ERC7984} that emits additional events for omnibus transfers.
+These events contain encrypted addresses for the sub-account sender and recipient.
+
+NOTE: There is no onchain accounting for sub-accounts--integrators must track sub-account
+balances externally.
+
+NOTE: Omnibus transfers do not call {IERC7984Receiver-onConfidentialTransferReceived} on `omnibusTo`.
+
+NOTE: To use existing handles for the sender, recipient and amount, pass them (see {HandleHelper-toExternal}) with an empty
+`inputProof`. The caller *must* already be allowed by ACL for each handle.
+
+[.contract-index]
+.Functions
+--
+* `++confidentialTransferOmnibus(omnibusTo, externalSender, externalRecipient, externalAmount, inputProof)++`
+* `++confidentialTransferFromOmnibus(omnibusFrom, omnibusTo, externalSender, externalRecipient, externalAmount, inputProof)++`
+* `++_confidentialTransferFromOmnibus(omnibusFrom, omnibusTo, sender, recipient, amount)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++supportsInterface(interfaceId)++`
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+* `++_update(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++OmnibusConfidentialTransfer(omnibusFrom, omnibusTo, sender, recipient, amount)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984Omnibus-confidentialTransferOmnibus-address-externalEaddress-externalEaddress-externalEuint64-bytes-]]
+==== `[.contract-item-name]#++confidentialTransferOmnibus++#++(address omnibusTo, externalEaddress externalSender, externalEaddress externalRecipient, externalEuint64 externalAmount, bytes inputProof) → euint64++` [.item-kind]#public#
+
+Wraps the {confidentialTransfer-address-externalEuint64-bytes} function and emits the {OmnibusConfidentialTransfer} event.
+
+[.contract-item]
+[[ERC7984Omnibus-confidentialTransferFromOmnibus-address-address-externalEaddress-externalEaddress-externalEuint64-bytes-]]
+==== `[.contract-item-name]#++confidentialTransferFromOmnibus++#++(address omnibusFrom, address omnibusTo, externalEaddress externalSender, externalEaddress externalRecipient, externalEuint64 externalAmount, bytes inputProof) → euint64++` [.item-kind]#public#
+
+Wraps the {confidentialTransferFrom-address-address-externalEuint64-bytes} function and emits the {OmnibusConfidentialTransfer} event.
+
+[.contract-item]
+[[ERC7984Omnibus-_confidentialTransferFromOmnibus-address-address-eaddress-eaddress-euint64-]]
+==== `[.contract-item-name]#++_confidentialTransferFromOmnibus++#++(address omnibusFrom, address omnibusTo, eaddress sender, eaddress recipient, euint64 amount) → euint64++` [.item-kind]#internal#
+
+Handles the ACL allowances, does the transfer without a callback, and emits {OmnibusConfidentialTransfer}.
+
+[.contract-item]
+[[ERC7984Omnibus-OmnibusConfidentialTransfer-address-address-eaddress-eaddress-euint64-]]
+==== `[.contract-item-name]#++OmnibusConfidentialTransfer++#++(address indexed omnibusFrom, address indexed omnibusTo, eaddress sender, eaddress indexed recipient, euint64 amount)++` [.item-kind]#event#
+
+Emitted when a confidential transfer is made representing the onchain settlement of
+an omnibus transfer from `sender` to `recipient` of amount `amount`. Settlement occurs between
+`omnibusFrom` and `omnibusTo` and is represented in a matching {IERC7984-ConfidentialTransfer} event.
+
+NOTE: `omnibusFrom` and `omnibusTo` get permanent ACL allowances for `sender` and `recipient`.
+
+:confidentialTotalSupply: pass:normal[xref:#ERC7984Votes-confidentialTotalSupply--[`++confidentialTotalSupply++`]]
+:_update: pass:normal[xref:#ERC7984Votes-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_getVotingUnits: pass:normal[xref:#ERC7984Votes-_getVotingUnits-address-[`++_getVotingUnits++`]]
+
+:confidentialTotalSupply-: pass:normal[xref:#ERC7984Votes-confidentialTotalSupply--[`++confidentialTotalSupply++`]]
+:_update-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984Votes-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_getVotingUnits-address: pass:normal[xref:#ERC7984Votes-_getVotingUnits-address-[`++_getVotingUnits++`]]
+
+[.contract]
+[[ERC7984Votes]]
+=== `++ERC7984Votes++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984Votes.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984Votes.sol";
+```
+
+Extension of {ERC7984} supporting confidential votes tracking and delegation.
+
+The amount of confidential voting units an account has is equal to the balance of
+that account. Voting power is taken into account when an account delegates votes to itself or to another
+account.
+
+[.contract-index]
+.Functions
+--
+* `++confidentialTotalSupply()++`
+* `++_update(operator, from, to, amount, memo)++`
+* `++_getVotingUnits(account)++`
+
+[.contract-subindex-inherited]
+.VotesConfidential
+* `++clock()++`
+* `++CLOCK_MODE()++`
+* `++getVotes(account)++`
+* `++getPastVotes(account, timepoint)++`
+* `++getPastTotalSupply(timepoint)++`
+* `++delegates(account)++`
+* `++delegate(delegatee)++`
+* `++delegateBySig(delegator, delegatee, nonce, expiry, signature)++`
+* `++_delegate(account, delegatee)++`
+* `++_transferVotingUnits(from, to, amount)++`
+* `++_moveDelegateVotes(from, to, amount)++`
+* `++_validateTimepoint(timepoint)++`
+
+[.contract-subindex-inherited]
+.HandleAccessManager
+* `++getHandleAllowance(handle, account, persistent)++`
+* `++_validateHandleAllowance()++`
+
+[.contract-subindex-inherited]
+.IERC6372
+
+[.contract-subindex-inherited]
+.EIP712
+* `++_domainSeparatorV4()++`
+* `++_hashTypedDataV4(structHash)++`
+* `++eip712Domain()++`
+* `++_EIP712Name()++`
+* `++_EIP712Version()++`
+
+[.contract-subindex-inherited]
+.IERC5267
+
+[.contract-subindex-inherited]
+.Nonces
+* `++nonces(owner)++`
+* `++_useNonce(owner)++`
+* `++_useCheckedNonce(owner, nonce)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++supportsInterface(interfaceId)++`
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+
+[.contract-subindex-inherited]
+.VotesConfidential
+* `++DelegateVotesChanged(delegate, previousVotes, newVotes)++`
+* `++DelegateChanged(delegator, fromDelegate, toDelegate)++`
+
+[.contract-subindex-inherited]
+.HandleAccessManager
+
+[.contract-subindex-inherited]
+.IERC6372
+
+[.contract-subindex-inherited]
+.EIP712
+
+[.contract-subindex-inherited]
+.IERC5267
+* `++EIP712DomainChanged()++`
+
+[.contract-subindex-inherited]
+.Nonces
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+
+[.contract-subindex-inherited]
+.VotesConfidential
+* `++VotesExpiredSignature(expiry)++`
+* `++VotesInvalidSignature(delegator)++`
+* `++ERC6372InconsistentClock()++`
+* `++ERC5805FutureLookup(timepoint, clock)++`
+
+[.contract-subindex-inherited]
+.HandleAccessManager
+* `++HandleAccessManagerNotAllowed(handle, account)++`
+
+[.contract-subindex-inherited]
+.IERC6372
+
+[.contract-subindex-inherited]
+.EIP712
+
+[.contract-subindex-inherited]
+.IERC5267
+
+[.contract-subindex-inherited]
+.Nonces
+* `++InvalidAccountNonce(account, currentNonce)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984Votes-confidentialTotalSupply--]]
+==== `[.contract-item-name]#++confidentialTotalSupply++#++() → euint64++` [.item-kind]#public#
+
+Returns the confidential total supply of the token.
+
+[.contract-item]
+[[ERC7984Votes-_update-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_update++#++(address operator, address from, address to, euint64 amount, bytes32 memo) → euint64 transferred++` [.item-kind]#internal#
+
+Safely moves up to `amount` from `from` to `to`, or mints/burns if `from`/`to` is the zero address.
+
+`operator` is the account that initiated the update. Authorization and operator limits are enforced here, so
+callers do not need to check them. `operator` must be an operator of `from` (see {isOperator}) unless:
+
+* `from` is the zero address (mint)
+* `operator` is `from` (the holder acting on its own tokens)
+* `operator` is the zero address, in which case no authorization is checked
+
+When `operator` is checked, the result depends on its limit:
+
+* Unlimited operators (as reported by {isOperator}) can move any amount, and no
+  allowance is tracked.
+* Limited operators only move `amount` if it fits in their remaining allowance (otherwise nothing is moved). The
+  allowance is then reduced by the amount actually moved, and access to the new allowance is granted to `from`
+  and `operator`.
+
+If `operator` is not `from`, it is given transient access to `transferred`.
+
+WARNING: Passing `address(0)` as `operator` bypasses authorization. Only do so in privileged flows (e.g. an
+admin burn) where the caller has already been authorized.
+
+NOTE: Overrides that reduce `amount` before calling `super._update` reduce the amount taken from the operator
+allowance accordingly.
+
+Emits a {ConfidentialTransfer} event with the successfully transferred amount and the given `memo`.
+
+[.contract-item]
+[[ERC7984Votes-_getVotingUnits-address-]]
+==== `[.contract-item-name]#++_getVotingUnits++#++(address account) → euint64++` [.item-kind]#internal#
+
+:ERC7984HookedInvalidModule: pass:normal[xref:#ERC7984Hooked-ERC7984HookedInvalidModule-address-[`++ERC7984HookedInvalidModule++`]]
+:ERC7984HookedDuplicateModule: pass:normal[xref:#ERC7984Hooked-ERC7984HookedDuplicateModule-address-[`++ERC7984HookedDuplicateModule++`]]
+:ERC7984HookedNonexistentModule: pass:normal[xref:#ERC7984Hooked-ERC7984HookedNonexistentModule-address-[`++ERC7984HookedNonexistentModule++`]]
+:ERC7984HookedExceededMaxModules: pass:normal[xref:#ERC7984Hooked-ERC7984HookedExceededMaxModules--[`++ERC7984HookedExceededMaxModules++`]]
+:ERC7984HookedUnauthorizedModuleManager: pass:normal[xref:#ERC7984Hooked-ERC7984HookedUnauthorizedModuleManager-address-[`++ERC7984HookedUnauthorizedModuleManager++`]]
+:onlyModuleManager: pass:normal[xref:#ERC7984Hooked-onlyModuleManager--[`++onlyModuleManager++`]]
+:installModule: pass:normal[xref:#ERC7984Hooked-installModule-address-bytes-[`++installModule++`]]
+:uninstallModule: pass:normal[xref:#ERC7984Hooked-uninstallModule-address-[`++uninstallModule++`]]
+:isModuleManager: pass:normal[xref:#ERC7984Hooked-isModuleManager-address-[`++isModuleManager++`]]
+:isModuleInstalled: pass:normal[xref:#ERC7984Hooked-isModuleInstalled-address-[`++isModuleInstalled++`]]
+:modules: pass:normal[xref:#ERC7984Hooked-modules-uint256-uint256-[`++modules++`]]
+:maxModules: pass:normal[xref:#ERC7984Hooked-maxModules--[`++maxModules++`]]
+:supportsInterface: pass:normal[xref:#ERC7984Hooked-supportsInterface-bytes4-[`++supportsInterface++`]]
+:_installModule: pass:normal[xref:#ERC7984Hooked-_installModule-address-bytes-[`++_installModule++`]]
+:_uninstallModule: pass:normal[xref:#ERC7984Hooked-_uninstallModule-address-[`++_uninstallModule++`]]
+:_checkModuleManager: pass:normal[xref:#ERC7984Hooked-_checkModuleManager-address-[`++_checkModuleManager++`]]
+:_update: pass:normal[xref:#ERC7984Hooked-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_runPreTransferHooks: pass:normal[xref:#ERC7984Hooked-_runPreTransferHooks-address-address-address-euint64-[`++_runPreTransferHooks++`]]
+:_runPostTransferHooks: pass:normal[xref:#ERC7984Hooked-_runPostTransferHooks-address-address-address-euint64-[`++_runPostTransferHooks++`]]
+:_validateHandleAllowance: pass:normal[xref:#ERC7984Hooked-_validateHandleAllowance-bytes32-[`++_validateHandleAllowance++`]]
+
+:installModule-address-bytes: pass:normal[xref:#ERC7984Hooked-installModule-address-bytes-[`++installModule++`]]
+:uninstallModule-address: pass:normal[xref:#ERC7984Hooked-uninstallModule-address-[`++uninstallModule++`]]
+:isModuleManager-address: pass:normal[xref:#ERC7984Hooked-isModuleManager-address-[`++isModuleManager++`]]
+:isModuleInstalled-address: pass:normal[xref:#ERC7984Hooked-isModuleInstalled-address-[`++isModuleInstalled++`]]
+:modules-uint256-uint256: pass:normal[xref:#ERC7984Hooked-modules-uint256-uint256-[`++modules++`]]
+:maxModules-: pass:normal[xref:#ERC7984Hooked-maxModules--[`++maxModules++`]]
+:supportsInterface-bytes4: pass:normal[xref:#ERC7984Hooked-supportsInterface-bytes4-[`++supportsInterface++`]]
+:_installModule-address-bytes: pass:normal[xref:#ERC7984Hooked-_installModule-address-bytes-[`++_installModule++`]]
+:_uninstallModule-address: pass:normal[xref:#ERC7984Hooked-_uninstallModule-address-[`++_uninstallModule++`]]
+:_checkModuleManager-address: pass:normal[xref:#ERC7984Hooked-_checkModuleManager-address-[`++_checkModuleManager++`]]
+:_update-address-address-address-euint64-bytes32: pass:normal[xref:#ERC7984Hooked-_update-address-address-address-euint64-bytes32-[`++_update++`]]
+:_runPreTransferHooks-address-address-address-euint64: pass:normal[xref:#ERC7984Hooked-_runPreTransferHooks-address-address-address-euint64-[`++_runPreTransferHooks++`]]
+:_runPostTransferHooks-address-address-address-euint64: pass:normal[xref:#ERC7984Hooked-_runPostTransferHooks-address-address-address-euint64-[`++_runPostTransferHooks++`]]
+:_validateHandleAllowance-bytes32: pass:normal[xref:#ERC7984Hooked-_validateHandleAllowance-bytes32-[`++_validateHandleAllowance++`]]
+
+[.contract]
+[[ERC7984Hooked]]
+=== `++ERC7984Hooked++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984Hooked.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984Hooked.sol";
+```
+
+Extension of {ERC7984} that supports hook modules. Inspired by ERC-7579 modules.
+
+Modules are called before and after transfers. Before the transfer, modules
+conduct checks to see if they approve the given transfer and return an encrypted boolean. If any module
+returns false, the transferred amount becomes 0. After the transfer, modules are notified of the final transfer
+amount and may do accounting as necessary. Modules may revert on either call, which will propagate
+and revert the entire transaction.
+
+WARNING: Hook modules are trusted contracts--they have access to any private state the token has access to. This arbitrary
+ACL access allows hook modules to grant themselves (or any other address) allowance to view any handle the token has access to.
+ACL allowances granted by the hook module persist even after the module is uninstalled.
+
+[.contract-index]
+.Modifiers
+--
+* `++onlyModuleManager()++`
+--
+
+[.contract-index]
+.Functions
+--
+* `++installModule(module, initData)++`
+* `++uninstallModule(module)++`
+* `++isModuleManager(account)++`
+* `++isModuleInstalled(module)++`
+* `++modules(start, end)++`
+* `++maxModules()++`
+* `++supportsInterface(interfaceId)++`
+* `++_installModule(module, initData)++`
+* `++_uninstallModule(module)++`
+* `++_checkModuleManager(account)++`
+* `++_update(operator, from, to, encryptedAmount, memo)++`
+* `++_runPreTransferHooks(operator, from, to, encryptedAmount)++`
+* `++_runPostTransferHooks(operator, from, to, encryptedAmount)++`
+* `++_validateHandleAllowance(handle)++`
+
+[.contract-subindex-inherited]
+.IERC7984Hooked
+
+[.contract-subindex-inherited]
+.HandleAccessManager
+* `++getHandleAllowance(handle, account, persistent)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+
+[.contract-subindex-inherited]
+.IERC7984Hooked
+* `++ERC7984HookedModuleInstalled(module)++`
+* `++ERC7984HookedModuleUninstalled(module)++`
+
+[.contract-subindex-inherited]
+.HandleAccessManager
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC7984HookedInvalidModule(module)++`
+* `++ERC7984HookedDuplicateModule(module)++`
+* `++ERC7984HookedNonexistentModule(module)++`
+* `++ERC7984HookedExceededMaxModules()++`
+* `++ERC7984HookedUnauthorizedModuleManager(caller)++`
+
+[.contract-subindex-inherited]
+.IERC7984Hooked
+
+[.contract-subindex-inherited]
+.HandleAccessManager
+* `++HandleAccessManagerNotAllowed(handle, account)++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984Hooked-onlyModuleManager--]]
+==== `[.contract-item-name]#++onlyModuleManager++#++()++` [.item-kind]#modifier#
+
+[.contract-item]
+[[ERC7984Hooked-installModule-address-bytes-]]
+==== `[.contract-item-name]#++installModule++#++(address module, bytes initData)++` [.item-kind]#public#
+
+Installs a hook module.
+
+Consider gas footprint of the module before adding it since all modules will perform
+both steps (pre-hook, post-hook) on all transfers.
+
+[.contract-item]
+[[ERC7984Hooked-uninstallModule-address-]]
+==== `[.contract-item-name]#++uninstallModule++#++(address module)++` [.item-kind]#public#
+
+Uninstalls a hook module.
+
+[.contract-item]
+[[ERC7984Hooked-isModuleManager-address-]]
+==== `[.contract-item-name]#++isModuleManager++#++(address account) → bool++` [.item-kind]#public#
+
+Returns whether `account` is a module manager, authorized to install, uninstall, and configure
+modules on this token.
+
+Modules query this function to gate their configuration entry points. The token is the
+source of truth for who may manage its modules.
+
+[.contract-item]
+[[ERC7984Hooked-isModuleInstalled-address-]]
+==== `[.contract-item-name]#++isModuleInstalled++#++(address module) → bool++` [.item-kind]#public#
+
+Checks if a module is installed.
+
+[.contract-item]
+[[ERC7984Hooked-modules-uint256-uint256-]]
+==== `[.contract-item-name]#++modules++#++(uint256 start, uint256 end) → address[]++` [.item-kind]#public#
+
+Returns a slice of the list of modules installed on the token with inclusive start and exclusive end.
+
+TIP: Use an end value of type(uint256).max to get the entire list of modules.
+
+[.contract-item]
+[[ERC7984Hooked-maxModules--]]
+==== `[.contract-item-name]#++maxModules++#++() → uint256++` [.item-kind]#public#
+
+Returns the maximum number of modules that can be installed.
+
+[.contract-item]
+[[ERC7984Hooked-supportsInterface-bytes4-]]
+==== `[.contract-item-name]#++supportsInterface++#++(bytes4 interfaceId) → bool++` [.item-kind]#public#
+
+Returns true if this contract implements the interface defined by
+`interfaceId`. See the corresponding
+https://eips.ethereum.org/EIPS/eip-165#how-interfaces-are-identified[ERC section]
+to learn more about how these ids are created.
+
+This function call must use less than 30 000 gas.
+
+[.contract-item]
+[[ERC7984Hooked-_installModule-address-bytes-]]
+==== `[.contract-item-name]#++_installModule++#++(address module, bytes initData)++` [.item-kind]#internal#
+
+Internal function which installs a hook module.
+
+[.contract-item]
+[[ERC7984Hooked-_uninstallModule-address-]]
+==== `[.contract-item-name]#++_uninstallModule++#++(address module)++` [.item-kind]#internal#
+
+Internal function which uninstalls a module.
+
+[.contract-item]
+[[ERC7984Hooked-_checkModuleManager-address-]]
+==== `[.contract-item-name]#++_checkModuleManager++#++(address account)++` [.item-kind]#internal#
+
+Checks if the account is authorized to install and uninstall modules.
+
+[.contract-item]
+[[ERC7984Hooked-_update-address-address-address-euint64-bytes32-]]
+==== `[.contract-item-name]#++_update++#++(address operator, address from, address to, euint64 encryptedAmount, bytes32 memo) → euint64 transferred++` [.item-kind]#internal#
+
+See {ERC7984-_update}.
+
+Modified to run pre and post transfer hooks. Zero tokens are transferred if a module does not approve
+the transfer. Hooks are passed the operator that initiated the update.
+
+[.contract-item]
+[[ERC7984Hooked-_runPreTransferHooks-address-address-address-euint64-]]
+==== `[.contract-item-name]#++_runPreTransferHooks++#++(address operator, address from, address to, euint64 encryptedAmount) → ebool compliant++` [.item-kind]#internal#
+
+Runs the pre-transfer hooks for all modules. `operator` is the account that initiated the update.
+
+[.contract-item]
+[[ERC7984Hooked-_runPostTransferHooks-address-address-address-euint64-]]
+==== `[.contract-item-name]#++_runPostTransferHooks++#++(address operator, address from, address to, euint64 encryptedAmount)++` [.item-kind]#internal#
+
+Runs the post-transfer hooks for all modules. `operator` is the account that initiated the update.
+
+[.contract-item]
+[[ERC7984Hooked-_validateHandleAllowance-bytes32-]]
+==== `[.contract-item-name]#++_validateHandleAllowance++#++(bytes32 handle) → bool++` [.item-kind]#internal#
+
+See {HandleAccessManager-_validateHandleAllowance}. Allow modules to access any handle the token has access to.
+
+[.contract-item]
+[[ERC7984Hooked-ERC7984HookedInvalidModule-address-]]
+==== `[.contract-item-name]#++ERC7984HookedInvalidModule++#++(address module)++` [.item-kind]#error#
+
+The address is not a valid module.
+
+[.contract-item]
+[[ERC7984Hooked-ERC7984HookedDuplicateModule-address-]]
+==== `[.contract-item-name]#++ERC7984HookedDuplicateModule++#++(address module)++` [.item-kind]#error#
+
+The module is already installed.
+
+[.contract-item]
+[[ERC7984Hooked-ERC7984HookedNonexistentModule-address-]]
+==== `[.contract-item-name]#++ERC7984HookedNonexistentModule++#++(address module)++` [.item-kind]#error#
+
+The module is not installed.
+
+[.contract-item]
+[[ERC7984Hooked-ERC7984HookedExceededMaxModules--]]
+==== `[.contract-item-name]#++ERC7984HookedExceededMaxModules++#++()++` [.item-kind]#error#
+
+The maximum number of modules has been exceeded.
+
+[.contract-item]
+[[ERC7984Hooked-ERC7984HookedUnauthorizedModuleManager-address-]]
+==== `[.contract-item-name]#++ERC7984HookedUnauthorizedModuleManager++#++(address caller)++` [.item-kind]#error#
+
+The caller is not a module manager.
+
+:constructor: pass:normal[xref:#ERC7984ContractURI-constructor-string-[`++constructor++`]]
+:contractURI: pass:normal[xref:#ERC7984ContractURI-contractURI--[`++contractURI++`]]
+:_setContractURI: pass:normal[xref:#ERC7984ContractURI-_setContractURI-string-[`++_setContractURI++`]]
+
+:constructor-string: pass:normal[xref:#ERC7984ContractURI-constructor-string-[`++constructor++`]]
+:contractURI-: pass:normal[xref:#ERC7984ContractURI-contractURI--[`++contractURI++`]]
+:_setContractURI-string: pass:normal[xref:#ERC7984ContractURI-_setContractURI-string-[`++_setContractURI++`]]
+
+[.contract]
+[[ERC7984ContractURI]]
+=== `++ERC7984ContractURI++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/extensions/ERC7984ContractURI.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984ContractURI.sol";
+```
+
+Extension of {ERC7984} that adds a {contractURI} function as defined in
+https://eips.ethereum.org/EIPS/eip-7572[ERC-7572].
+
+[.contract-index]
+.Functions
+--
+* `++constructor(contractURI_)++`
+* `++contractURI()++`
+* `++_setContractURI(newContractURI)++`
+
+[.contract-subindex-inherited]
+.IERC7572
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++supportsInterface(interfaceId)++`
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++confidentialTotalSupply()++`
+* `++confidentialBalanceOf(account)++`
+* `++isOperator(holder, spender)++`
+* `++setOperator(operator, until, limit, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof)++`
+* `++confidentialTransfer(to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof)++`
+* `++confidentialTransferFrom(from, to, encryptedAmount, inputProof, memo)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferAndCall(to, encryptedAmount, inputProof, data, memo)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data)++`
+* `++confidentialTransferFromAndCall(from, to, encryptedAmount, inputProof, data, memo)++`
+* `++requestDiscloseEncryptedAmount(encryptedAmount)++`
+* `++discloseEncryptedAmount(encryptedAmount, cleartextAmount, decryptionProof)++`
+* `++_setOperator(holder, operator, until, limit)++`
+* `++_mint(operator, to, amount, memo)++`
+* `++_burn(operator, from, amount, memo)++`
+* `++_transfer(operator, from, to, amount, memo)++`
+* `++_update(operator, from, to, amount, memo)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+
+[.contract-subindex-inherited]
+.IERC7572
+* `++ContractURIUpdated()++`
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++AmountDiscloseRequested(encryptedAmount, requester)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+* `++OperatorSet(holder, operator, until, limit)++`
+* `++ConfidentialTransfer(from, to, amount, memo)++`
+* `++AmountDisclosed(encryptedAmount, amount)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+
+[.contract-subindex-inherited]
+.IERC7572
+
+[.contract-subindex-inherited]
+.ERC7984
+* `++ERC7984InvalidReceiver(receiver)++`
+* `++ERC7984InvalidSender(sender)++`
+* `++ERC7984UnauthorizedSpender(holder, spender)++`
+* `++ERC7984InvalidOperator(operator)++`
+* `++ERC7984UnauthorizedUseOfEncryptedAmount(amount, user)++`
+* `++ERC7984UnauthorizedCaller(caller)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984ContractURI-constructor-string-]]
+==== `[.contract-item-name]#++constructor++#++(string contractURI_)++` [.item-kind]#internal#
+
+[.contract-item]
+[[ERC7984ContractURI-contractURI--]]
+==== `[.contract-item-name]#++contractURI++#++() → string++` [.item-kind]#public#
+
+Returns a URI pointing to the contract-level metadata.
+
+[.contract-item]
+[[ERC7984ContractURI-_setContractURI-string-]]
+==== `[.contract-item-name]#++_setContractURI++#++(string newContractURI)++` [.item-kind]#internal#
+
+Sets the {contractURI} for the contract.
+
+Emits a {ContractURIUpdated} event.
+
+== Utilities
+:checkOnTransferReceived: pass:normal[xref:#ERC7984Utils-checkOnTransferReceived-address-address-address-euint64-bytes-[`++checkOnTransferReceived++`]]
+
+:checkOnTransferReceived-address-address-address-euint64-bytes: pass:normal[xref:#ERC7984Utils-checkOnTransferReceived-address-address-address-euint64-bytes-[`++checkOnTransferReceived++`]]
+
+[.contract]
+[[ERC7984Utils]]
+=== `++ERC7984Utils++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/utils/ERC7984Utils.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/utils/ERC7984Utils.sol";
+```
+
+Library that provides common {ERC7984} utility functions.
+
+[.contract-index]
+.Functions
+--
+* `++checkOnTransferReceived(operator, from, to, amount, data)++`
+
+--
+
+[.contract-item]
+[[ERC7984Utils-checkOnTransferReceived-address-address-address-euint64-bytes-]]
+==== `[.contract-item-name]#++checkOnTransferReceived++#++(address operator, address from, address to, euint64 amount, bytes data)++` [.item-kind]#internal#
+
+Performs an acceptance check on the `to` address by calling
+{IERC7984Receiver-onConfidentialTransferReceived} for a transfer of `amount` from `from` to `to`
+initiated by `operator`.
+
+The acceptance call is not executed and treated as a no-op if the target address doesn't contain code (i.e. an
+EOA). Otherwise, the recipient must implement {IERC7984Receiver-onConfidentialTransferReceived} and return the
+acceptance magic value to accept the transfer.
+
+:ERC7984HookModuleUnauthorizedModuleManager: pass:normal[xref:#ERC7984HookModule-ERC7984HookModuleUnauthorizedModuleManager-address-[`++ERC7984HookModuleUnauthorizedModuleManager++`]]
+:ERC7984HookModuleUnauthorizedUseOfEncryptedAmount: pass:normal[xref:#ERC7984HookModule-ERC7984HookModuleUnauthorizedUseOfEncryptedAmount-euint64-address-[`++ERC7984HookModuleUnauthorizedUseOfEncryptedAmount++`]]
+:onlyModuleManager: pass:normal[xref:#ERC7984HookModule-onlyModuleManager-address-[`++onlyModuleManager++`]]
+:preTransfer: pass:normal[xref:#ERC7984HookModule-preTransfer-address-address-address-euint64-[`++preTransfer++`]]
+:postTransfer: pass:normal[xref:#ERC7984HookModule-postTransfer-address-address-address-euint64-[`++postTransfer++`]]
+:onInstall: pass:normal[xref:#ERC7984HookModule-onInstall-bytes-[`++onInstall++`]]
+:supportsInterface: pass:normal[xref:#ERC7984HookModule-supportsInterface-bytes4-[`++supportsInterface++`]]
+:_checkModuleManager: pass:normal[xref:#ERC7984HookModule-_checkModuleManager-address-address-[`++_checkModuleManager++`]]
+:_onInstall: pass:normal[xref:#ERC7984HookModule-_onInstall-address-bytes-[`++_onInstall++`]]
+:_preTransfer: pass:normal[xref:#ERC7984HookModule-_preTransfer-address-address-address-address-euint64-[`++_preTransfer++`]]
+:_postTransfer: pass:normal[xref:#ERC7984HookModule-_postTransfer-address-address-address-address-euint64-[`++_postTransfer++`]]
+:_getTokenHandleAllowance: pass:normal[xref:#ERC7984HookModule-_getTokenHandleAllowance-address-euint64-[`++_getTokenHandleAllowance++`]]
+:_getTokenHandleAllowance: pass:normal[xref:#ERC7984HookModule-_getTokenHandleAllowance-address-euint64-bool-[`++_getTokenHandleAllowance++`]]
+:_emitPreTransferResults: pass:normal[xref:#ERC7984HookModule-_emitPreTransferResults-address-address-address-euint64-ebool-bytes32-[`++_emitPreTransferResults++`]]
+:_accessHandle: pass:normal[xref:#ERC7984HookModule-_accessHandle-address-euint64-[`++_accessHandle++`]]
+
+:preTransfer-address-address-address-euint64: pass:normal[xref:#ERC7984HookModule-preTransfer-address-address-address-euint64-[`++preTransfer++`]]
+:postTransfer-address-address-address-euint64: pass:normal[xref:#ERC7984HookModule-postTransfer-address-address-address-euint64-[`++postTransfer++`]]
+:onInstall-bytes: pass:normal[xref:#ERC7984HookModule-onInstall-bytes-[`++onInstall++`]]
+:supportsInterface-bytes4: pass:normal[xref:#ERC7984HookModule-supportsInterface-bytes4-[`++supportsInterface++`]]
+:_checkModuleManager-address-address: pass:normal[xref:#ERC7984HookModule-_checkModuleManager-address-address-[`++_checkModuleManager++`]]
+:_onInstall-address-bytes: pass:normal[xref:#ERC7984HookModule-_onInstall-address-bytes-[`++_onInstall++`]]
+:_preTransfer-address-address-address-address-euint64: pass:normal[xref:#ERC7984HookModule-_preTransfer-address-address-address-address-euint64-[`++_preTransfer++`]]
+:_postTransfer-address-address-address-address-euint64: pass:normal[xref:#ERC7984HookModule-_postTransfer-address-address-address-address-euint64-[`++_postTransfer++`]]
+:_getTokenHandleAllowance-address-euint64: pass:normal[xref:#ERC7984HookModule-_getTokenHandleAllowance-address-euint64-[`++_getTokenHandleAllowance++`]]
+:_getTokenHandleAllowance-address-euint64-bool: pass:normal[xref:#ERC7984HookModule-_getTokenHandleAllowance-address-euint64-bool-[`++_getTokenHandleAllowance++`]]
+:_emitPreTransferResults-address-address-address-euint64-ebool-bytes32: pass:normal[xref:#ERC7984HookModule-_emitPreTransferResults-address-address-address-euint64-ebool-bytes32-[`++_emitPreTransferResults++`]]
+:_accessHandle-address-euint64: pass:normal[xref:#ERC7984HookModule-_accessHandle-address-euint64-[`++_accessHandle++`]]
+
+[.contract]
+[[ERC7984HookModule]]
+=== `++ERC7984HookModule++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/utils/ERC7984HookModule.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/utils/ERC7984HookModule.sol";
+```
+
+An abstract base contract for building ERC-7984 hook modules. Compatible with {ERC7984Hooked}.
+
+[.contract-index]
+.Modifiers
+--
+* `++onlyModuleManager(token)++`
+--
+
+[.contract-index]
+.Functions
+--
+* `++preTransfer(operator, from, to, encryptedAmount)++`
+* `++postTransfer(operator, from, to, encryptedAmount)++`
+* `++onInstall(initData)++`
+* `++supportsInterface(interfaceId)++`
+* `++_checkModuleManager(token, account)++`
+* `++_onInstall(, )++`
+* `++_preTransfer(, , , , )++`
+* `++_postTransfer(, , , , )++`
+* `++_getTokenHandleAllowance(token, handle)++`
+* `++_getTokenHandleAllowance(token, handle, persistent)++`
+* `++_emitPreTransferResults(token, from, to, encryptedAmount, compliant, context)++`
+* `++_accessHandle(token, handle)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+* `++ERC7984HookModuleResult(token, from, to, encryptedAmount, result, context)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC7984HookModuleUnauthorizedModuleManager(account)++`
+* `++ERC7984HookModuleUnauthorizedUseOfEncryptedAmount(amount, user)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984HookModule-onlyModuleManager-address-]]
+==== `[.contract-item-name]#++onlyModuleManager++#++(address token)++` [.item-kind]#modifier#
+
+Restricts access to the token's module manager(s).
+
+[.contract-item]
+[[ERC7984HookModule-preTransfer-address-address-address-euint64-]]
+==== `[.contract-item-name]#++preTransfer++#++(address operator, address from, address to, euint64 encryptedAmount) → ebool++` [.item-kind]#public#
+
+Hook that runs before a transfer. Should not mutate token state. Module is already
+granted transient access to `encryptedAmount`.
+
+`operator` is the account that initiated the transfer.
+
+[.contract-item]
+[[ERC7984HookModule-postTransfer-address-address-address-euint64-]]
+==== `[.contract-item-name]#++postTransfer++#++(address operator, address from, address to, euint64 encryptedAmount)++` [.item-kind]#public#
+
+Performs operation after transfer.
+
+`operator` is the account that initiated the transfer.
+
+[.contract-item]
+[[ERC7984HookModule-onInstall-bytes-]]
+==== `[.contract-item-name]#++onInstall++#++(bytes initData)++` [.item-kind]#public#
+
+Performs operations after installation.
+
+[.contract-item]
+[[ERC7984HookModule-supportsInterface-bytes4-]]
+==== `[.contract-item-name]#++supportsInterface++#++(bytes4 interfaceId) → bool++` [.item-kind]#public#
+
+Returns true if this contract implements the interface defined by
+`interfaceId`. See the corresponding
+https://eips.ethereum.org/EIPS/eip-165#how-interfaces-are-identified[ERC section]
+to learn more about how these ids are created.
+
+This function call must use less than 30 000 gas.
+
+[.contract-item]
+[[ERC7984HookModule-_checkModuleManager-address-address-]]
+==== `[.contract-item-name]#++_checkModuleManager++#++(address token, address account)++` [.item-kind]#internal#
+
+Verifies that `account` is a module manager for `token`. Defers to the
+token, which is the source of truth for who may manage its modules, via
+{IERC7984Hooked-isModuleManager}.
+
+[.contract-item]
+[[ERC7984HookModule-_onInstall-address-bytes-]]
+==== `[.contract-item-name]#++_onInstall++#++(address, bytes)++` [.item-kind]#internal#
+
+Internal function which may be overridden by the derived contract to perform actions
+when the module is installed. Should clean up dirty state from possible previous installations.
+
+[.contract-item]
+[[ERC7984HookModule-_preTransfer-address-address-address-address-euint64-]]
+==== `[.contract-item-name]#++_preTransfer++#++(address, address, address, address, euint64) → ebool++` [.item-kind]#internal#
+
+Internal function which runs before a transfer. Transient access is already granted to the module
+for `encryptedAmount`. If additional handle access is needed from the token, call {_getTokenHandleAllowance}.
+
+`operator` is the account that initiated the transfer.
+
+NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {preTransfer}.
+
+[.contract-item]
+[[ERC7984HookModule-_postTransfer-address-address-address-address-euint64-]]
+==== `[.contract-item-name]#++_postTransfer++#++(address, address, address, address, euint64)++` [.item-kind]#internal#
+
+Internal function which performs operations after transfers. Transient access is already granted to the module
+for `encryptedAmount`. If additional handle access is needed from the token, call {_getTokenHandleAllowance}.
+
+`operator` is the account that initiated the transfer.
+
+NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {postTransfer}.
+
+[.contract-item]
+[[ERC7984HookModule-_getTokenHandleAllowance-address-euint64-]]
+==== `[.contract-item-name]#++_getTokenHandleAllowance++#++(address token, euint64 handle)++` [.item-kind]#internal#
+
+Allow modules to get access to token handles during transaction.
+
+[.contract-item]
+[[ERC7984HookModule-_getTokenHandleAllowance-address-euint64-bool-]]
+==== `[.contract-item-name]#++_getTokenHandleAllowance++#++(address token, euint64 handle, bool persistent)++` [.item-kind]#internal#
+
+Allow modules to get access to token handles.
+
+[.contract-item]
+[[ERC7984HookModule-_emitPreTransferResults-address-address-address-euint64-ebool-bytes32-]]
+==== `[.contract-item-name]#++_emitPreTransferResults++#++(address token, address from, address to, euint64 encryptedAmount, ebool compliant, bytes32 context)++` [.item-kind]#internal#
+
+Optionally emit the result of the pre-transfer hook.
+
+Grants persistent ACL on `compliant` to both this contract and `from`.
+
+[.contract-item]
+[[ERC7984HookModule-_accessHandle-address-euint64-]]
+==== `[.contract-item-name]#++_accessHandle++#++(address token, euint64 handle)++` [.item-kind]#internal#
+
+Get transient ACL allowance for the given handle from a contract that inherits {HandleAccessManager}.
+
+Additionally verifies that the token is authorized to access the handle.
+
+[.contract-item]
+[[ERC7984HookModule-ERC7984HookModuleUnauthorizedModuleManager-address-]]
+==== `[.contract-item-name]#++ERC7984HookModuleUnauthorizedModuleManager++#++(address account)++` [.item-kind]#error#
+
+The caller `account` is not authorized to perform the operation.
+
+[.contract-item]
+[[ERC7984HookModule-ERC7984HookModuleUnauthorizedUseOfEncryptedAmount-euint64-address-]]
+==== `[.contract-item-name]#++ERC7984HookModuleUnauthorizedUseOfEncryptedAmount++#++(euint64 amount, address user)++` [.item-kind]#error#
+
+The caller `user` does not have access to the encrypted amount `amount`.
+
+:ERC7984BalanceCapHookModuleMaxBalanceSet: pass:normal[xref:#ERC7984BalanceCapHookModule-ERC7984BalanceCapHookModuleMaxBalanceSet-address-euint64-[`++ERC7984BalanceCapHookModuleMaxBalanceSet++`]]
+:setMaxBalance: pass:normal[xref:#ERC7984BalanceCapHookModule-setMaxBalance-address-externalEuint64-bytes-[`++setMaxBalance++`]]
+:maxBalance: pass:normal[xref:#ERC7984BalanceCapHookModule-maxBalance-address-[`++maxBalance++`]]
+:_setMaxBalance: pass:normal[xref:#ERC7984BalanceCapHookModule-_setMaxBalance-address-euint64-[`++_setMaxBalance++`]]
+:_preTransfer: pass:normal[xref:#ERC7984BalanceCapHookModule-_preTransfer-address-address-address-address-euint64-[`++_preTransfer++`]]
+:_onInstall: pass:normal[xref:#ERC7984BalanceCapHookModule-_onInstall-address-bytes-[`++_onInstall++`]]
+
+:setMaxBalance-address-externalEuint64-bytes: pass:normal[xref:#ERC7984BalanceCapHookModule-setMaxBalance-address-externalEuint64-bytes-[`++setMaxBalance++`]]
+:maxBalance-address: pass:normal[xref:#ERC7984BalanceCapHookModule-maxBalance-address-[`++maxBalance++`]]
+:_setMaxBalance-address-euint64: pass:normal[xref:#ERC7984BalanceCapHookModule-_setMaxBalance-address-euint64-[`++_setMaxBalance++`]]
+:_preTransfer-address-address-address-address-euint64: pass:normal[xref:#ERC7984BalanceCapHookModule-_preTransfer-address-address-address-address-euint64-[`++_preTransfer++`]]
+:_onInstall-address-bytes: pass:normal[xref:#ERC7984BalanceCapHookModule-_onInstall-address-bytes-[`++_onInstall++`]]
+
+[.contract]
+[[ERC7984BalanceCapHookModule]]
+=== `++ERC7984BalanceCapHookModule++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/utils/ERC7984BalanceCapHookModule.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/utils/ERC7984BalanceCapHookModule.sol";
+```
+
+An ERC-7984 hook module that limits the balance of each investor.
+
+The cap is stored as an encrypted `euint64` value. The pre-transfer hook compares the recipient's prospective balance to the
+encrypted cap and emits an encrypted compliance result via {ERC7984HookModule-_emitPreTransferResults}.
+
+This module is compatible with {ERC7984Hooked}.
+
+WARNING: This module notifies senders of the result of the pre-transfer hook. This can be used to leak
+information about the balance of the recipient. This is a potential security risk and should be used
+with caution. Production use-cases may want to remove this notification.
+
+[.contract-index]
+.Functions
+--
+* `++setMaxBalance(token, newMaxBalance, inputProof)++`
+* `++maxBalance(token)++`
+* `++_setMaxBalance(token, newMaxBalance)++`
+* `++_preTransfer(token, operator, from, to, encryptedAmount)++`
+* `++_onInstall(token, initData)++`
+
+[.contract-subindex-inherited]
+.ERC7984HookModule
+* `++preTransfer(operator, from, to, encryptedAmount)++`
+* `++postTransfer(operator, from, to, encryptedAmount)++`
+* `++onInstall(initData)++`
+* `++supportsInterface(interfaceId)++`
+* `++_checkModuleManager(token, account)++`
+* `++_postTransfer(, , , , )++`
+* `++_getTokenHandleAllowance(token, handle)++`
+* `++_getTokenHandleAllowance(token, handle, persistent)++`
+* `++_emitPreTransferResults(token, from, to, encryptedAmount, compliant, context)++`
+* `++_accessHandle(token, handle)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++ERC7984BalanceCapHookModuleMaxBalanceSet(token, newMaxBalance)++`
+
+[.contract-subindex-inherited]
+.ERC7984HookModule
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+* `++ERC7984HookModuleResult(token, from, to, encryptedAmount, result, context)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+
+[.contract-subindex-inherited]
+.ERC7984HookModule
+* `++ERC7984HookModuleUnauthorizedModuleManager(account)++`
+* `++ERC7984HookModuleUnauthorizedUseOfEncryptedAmount(amount, user)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984BalanceCapHookModule-setMaxBalance-address-externalEuint64-bytes-]]
+==== `[.contract-item-name]#++setMaxBalance++#++(address token, externalEuint64 newMaxBalance, bytes inputProof)++` [.item-kind]#public#
+
+Sets the max balance for a given token `token` to the encrypted value `newMaxBalance`.
+
+`msg.sender` must be a module manager for `token`.
+
+[.contract-item]
+[[ERC7984BalanceCapHookModule-maxBalance-address-]]
+==== `[.contract-item-name]#++maxBalance++#++(address token) → euint64++` [.item-kind]#public#
+
+Gets the encrypted max balance for a given token `token`. Returns the zero handle if unset.
+
+[.contract-item]
+[[ERC7984BalanceCapHookModule-_setMaxBalance-address-euint64-]]
+==== `[.contract-item-name]#++_setMaxBalance++#++(address token, euint64 newMaxBalance)++` [.item-kind]#internal#
+
+Sets the encrypted max balance for a given token, grants the module persistent ACL, and emits an event.
+
+[.contract-item]
+[[ERC7984BalanceCapHookModule-_preTransfer-address-address-address-address-euint64-]]
+==== `[.contract-item-name]#++_preTransfer++#++(address token, address operator, address from, address to, euint64 encryptedAmount) → ebool result++` [.item-kind]#internal#
+
+Internal function which runs before a transfer. Transient access is already granted to the module
+for `encryptedAmount`. If additional handle access is needed from the token, call {_getTokenHandleAllowance}.
+
+`operator` is the account that initiated the transfer.
+
+NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {preTransfer}.
+
+[.contract-item]
+[[ERC7984BalanceCapHookModule-_onInstall-address-bytes-]]
+==== `[.contract-item-name]#++_onInstall++#++(address token, bytes initData)++` [.item-kind]#internal#
+
+See {ERC7984HookModule-_onInstall}. The `initData` must contain the initial max balance for the token
+along with the input proof for the max balance. These are encoded using standard ABI encoding.
+
+[.contract-item]
+[[ERC7984BalanceCapHookModule-ERC7984BalanceCapHookModuleMaxBalanceSet-address-euint64-]]
+==== `[.contract-item-name]#++ERC7984BalanceCapHookModuleMaxBalanceSet++#++(address indexed token, euint64 newMaxBalance)++` [.item-kind]#event#
+
+Emitted when the max balance for a given token is set.
+
+:ERC7984HolderCapHookModuleMaxHolderCountSet: pass:normal[xref:#ERC7984HolderCapHookModule-ERC7984HolderCapHookModuleMaxHolderCountSet-address-uint64-[`++ERC7984HolderCapHookModuleMaxHolderCountSet++`]]
+:ERC7984HolderCapHookModuleInvalidMaxHolderCount: pass:normal[xref:#ERC7984HolderCapHookModule-ERC7984HolderCapHookModuleInvalidMaxHolderCount-uint64-[`++ERC7984HolderCapHookModuleInvalidMaxHolderCount++`]]
+:ERC7984HolderCapHookModuleTotalSupplyInitialized: pass:normal[xref:#ERC7984HolderCapHookModule-ERC7984HolderCapHookModuleTotalSupplyInitialized--[`++ERC7984HolderCapHookModuleTotalSupplyInitialized++`]]
+:setMaxHolderCount: pass:normal[xref:#ERC7984HolderCapHookModule-setMaxHolderCount-address-uint64-[`++setMaxHolderCount++`]]
+:maxHolderCount: pass:normal[xref:#ERC7984HolderCapHookModule-maxHolderCount-address-[`++maxHolderCount++`]]
+:holderCount: pass:normal[xref:#ERC7984HolderCapHookModule-holderCount-address-[`++holderCount++`]]
+:_setMaxHolderCount: pass:normal[xref:#ERC7984HolderCapHookModule-_setMaxHolderCount-address-uint64-[`++_setMaxHolderCount++`]]
+:_preTransfer: pass:normal[xref:#ERC7984HolderCapHookModule-_preTransfer-address-address-address-address-euint64-[`++_preTransfer++`]]
+:_postTransfer: pass:normal[xref:#ERC7984HolderCapHookModule-_postTransfer-address-address-address-address-euint64-[`++_postTransfer++`]]
+:_onInstall: pass:normal[xref:#ERC7984HolderCapHookModule-_onInstall-address-bytes-[`++_onInstall++`]]
+
+:setMaxHolderCount-address-uint64: pass:normal[xref:#ERC7984HolderCapHookModule-setMaxHolderCount-address-uint64-[`++setMaxHolderCount++`]]
+:maxHolderCount-address: pass:normal[xref:#ERC7984HolderCapHookModule-maxHolderCount-address-[`++maxHolderCount++`]]
+:holderCount-address: pass:normal[xref:#ERC7984HolderCapHookModule-holderCount-address-[`++holderCount++`]]
+:_setMaxHolderCount-address-uint64: pass:normal[xref:#ERC7984HolderCapHookModule-_setMaxHolderCount-address-uint64-[`++_setMaxHolderCount++`]]
+:_preTransfer-address-address-address-address-euint64: pass:normal[xref:#ERC7984HolderCapHookModule-_preTransfer-address-address-address-address-euint64-[`++_preTransfer++`]]
+:_postTransfer-address-address-address-address-euint64: pass:normal[xref:#ERC7984HolderCapHookModule-_postTransfer-address-address-address-address-euint64-[`++_postTransfer++`]]
+:_onInstall-address-bytes: pass:normal[xref:#ERC7984HolderCapHookModule-_onInstall-address-bytes-[`++_onInstall++`]]
+
+[.contract]
+[[ERC7984HolderCapHookModule]]
+=== `++ERC7984HolderCapHookModule++` link:https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/master/contracts/token/ERC7984/utils/ERC7984HolderCapHookModule.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/confidential-contracts/token/ERC7984/utils/ERC7984HolderCapHookModule.sol";
+```
+
+An ERC-7984 hook module that limits the number of holders for a given token.
+
+NOTE: This module must be installed prior to minting any tokens. After the total supply is initialized,
+it is not possible to guarantee that the number of holders is 0, so the module can not be installed.
+
+WARNING: This module may not function correctly with non-standard tokens such as fee on transfer.
+
+[.contract-index]
+.Functions
+--
+* `++setMaxHolderCount(token, maxHolderCount_)++`
+* `++maxHolderCount(token)++`
+* `++holderCount(token)++`
+* `++_setMaxHolderCount(token, maxHolderCount_)++`
+* `++_preTransfer(token, operator, from, to, encryptedAmount)++`
+* `++_postTransfer(token, operator, from, to, encryptedAmount)++`
+* `++_onInstall(token, initData)++`
+
+[.contract-subindex-inherited]
+.ERC7984HookModule
+* `++preTransfer(operator, from, to, encryptedAmount)++`
+* `++postTransfer(operator, from, to, encryptedAmount)++`
+* `++onInstall(initData)++`
+* `++supportsInterface(interfaceId)++`
+* `++_checkModuleManager(token, account)++`
+* `++_getTokenHandleAllowance(token, handle)++`
+* `++_getTokenHandleAllowance(token, handle, persistent)++`
+* `++_emitPreTransferResults(token, from, to, encryptedAmount, compliant, context)++`
+* `++_accessHandle(token, handle)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Events
+--
+* `++ERC7984HolderCapHookModuleMaxHolderCountSet(token, newMaxHolderCount)++`
+
+[.contract-subindex-inherited]
+.ERC7984HookModule
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+* `++ERC7984HookModuleResult(token, from, to, encryptedAmount, result, context)++`
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC7984HolderCapHookModuleInvalidMaxHolderCount(maxHolderCount)++`
+* `++ERC7984HolderCapHookModuleTotalSupplyInitialized()++`
+
+[.contract-subindex-inherited]
+.ERC7984HookModule
+* `++ERC7984HookModuleUnauthorizedModuleManager(account)++`
+* `++ERC7984HookModuleUnauthorizedUseOfEncryptedAmount(amount, user)++`
+
+[.contract-subindex-inherited]
+.ERC165
+
+[.contract-subindex-inherited]
+.IERC7984HookModule
+
+[.contract-subindex-inherited]
+.IERC165
+
+--
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-setMaxHolderCount-address-uint64-]]
+==== `[.contract-item-name]#++setMaxHolderCount++#++(address token, uint64 maxHolderCount_)++` [.item-kind]#public#
+
+Sets the max number of holders for the given token `token` to `maxHolderCount_`.
+
+`msg.sender` must be a module manager for `token`.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-maxHolderCount-address-]]
+==== `[.contract-item-name]#++maxHolderCount++#++(address token) → uint64++` [.item-kind]#public#
+
+Gets max number of holders for the given token `token`.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-holderCount-address-]]
+==== `[.contract-item-name]#++holderCount++#++(address token) → euint64++` [.item-kind]#public#
+
+Gets current number of holders for the given token `token`.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-_setMaxHolderCount-address-uint64-]]
+==== `[.contract-item-name]#++_setMaxHolderCount++#++(address token, uint64 maxHolderCount_)++` [.item-kind]#internal#
+
+Sets the max holder count for a given token to `maxHolderCount_` and emits an event.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-_preTransfer-address-address-address-address-euint64-]]
+==== `[.contract-item-name]#++_preTransfer++#++(address token, address operator, address from, address to, euint64 encryptedAmount) → ebool result++` [.item-kind]#internal#
+
+Internal function which runs before a transfer. Transient access is already granted to the module
+for `encryptedAmount`. If additional handle access is needed from the token, call {_getTokenHandleAllowance}.
+
+`operator` is the account that initiated the transfer.
+
+NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {preTransfer}.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-_postTransfer-address-address-address-address-euint64-]]
+==== `[.contract-item-name]#++_postTransfer++#++(address token, address operator, address from, address to, euint64 encryptedAmount)++` [.item-kind]#internal#
+
+Internal function which performs operations after transfers. Transient access is already granted to the module
+for `encryptedAmount`. If additional handle access is needed from the token, call {_getTokenHandleAllowance}.
+
+`operator` is the account that initiated the transfer.
+
+NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {postTransfer}.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-_onInstall-address-bytes-]]
+==== `[.contract-item-name]#++_onInstall++#++(address token, bytes initData)++` [.item-kind]#internal#
+
+See {ERC7984HookModule-_onInstall}. The `initData` must contain the initial max holder count for the token
+as a standard ABI encoded uint64.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-ERC7984HolderCapHookModuleMaxHolderCountSet-address-uint64-]]
+==== `[.contract-item-name]#++ERC7984HolderCapHookModuleMaxHolderCountSet++#++(address indexed token, uint64 newMaxHolderCount)++` [.item-kind]#event#
+
+Emitted when the max holder count for a given token is set.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-ERC7984HolderCapHookModuleInvalidMaxHolderCount-uint64-]]
+==== `[.contract-item-name]#++ERC7984HolderCapHookModuleInvalidMaxHolderCount++#++(uint64 maxHolderCount)++` [.item-kind]#error#
+
+The new max holder count `maxHolderCount` is invalid.
+
+[.contract-item]
+[[ERC7984HolderCapHookModule-ERC7984HolderCapHookModuleTotalSupplyInitialized--]]
+==== `[.contract-item-name]#++ERC7984HolderCapHookModuleTotalSupplyInitialized++#++()++` [.item-kind]#error#
+

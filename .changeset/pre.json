@@ -1,0 +1,41 @@
+{
+  "mode": "pre",
+  "tag": "rc",
+  "initialVersions": {
+    "openzeppelin-confidential-contracts": "0.5.3"
+  },
+  "changesets": [
+    "blue-tables-raise",
+    "brave-apples-decode",
+    "brave-owls-return",
+    "calm-walls-guard",
+    "dirty-planets-tell",
+    "eighty-ghosts-pull",
+    "eighty-numbers-knock",
+    "frank-numbers-kick",
+    "free-pets-happen",
+    "fuzzy-moments-win",
+    "goofy-pears-cross",
+    "green-cougars-design",
+    "happy-peas-wait",
+    "khaki-shoes-relate",
+    "loud-topics-align",
+    "old-garlics-stare",
+    "olive-pianos-invite",
+    "plenty-views-fry",
+    "polite-vans-go",
+    "purple-spoons-hope",
+    "quick-hats-join",
+    "quiet-hands-pass",
+    "quiet-owls-call",
+    "sharp-hooks-operator",
+    "sharp-rates-check",
+    "strong-clowns-move",
+    "thirty-pianos-cover",
+    "tidy-moons-judge",
+    "twelve-lamps-jump",
+    "violet-animals-attend",
+    "warm-trees-show",
+    "wild-flies-spend"
+  ]
+}
