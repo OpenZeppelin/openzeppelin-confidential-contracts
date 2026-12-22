@@ -297,7 +297,11 @@ abstract contract ERC7984ERC20Wrapper is ERC7984, IERC7984ERC20Wrapper, IERC1363
         // Cannot overflow: {_checkConfidentialTotalSupply} reverts in cleartext once the underlying held by the
         // wrapper (pending refunds included) exceeds {maxTotalSupply}. Overrides that relax that check must handle
         // overflow here.
-        _pendingRefunds[from] = pendingRefund(from).add(amountToMint.sub(wrappedAmountSent)).allowThis().allow(from);
+        euint64 pendigRefundFrom = pendingRefund(from);
+        euint64 additionalRefundFrom = amountToMint.sub(wrappedAmountSent);
+        _pendingRefunds[from] = (
+            pendigRefundFrom.isInitialized() ? pendigRefundFrom.add(additionalRefundFrom) : additionalRefundFrom
+        ).allowThis().allow(from);
 
         emit Wrap(to, amount - (amount % rate()), wrappedAmountSent);
 
