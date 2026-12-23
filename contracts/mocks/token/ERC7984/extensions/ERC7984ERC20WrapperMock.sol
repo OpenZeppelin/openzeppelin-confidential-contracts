@@ -3,6 +3,7 @@ pragma solidity ^0.8.27;
 
 import {FHE, euint64} from "@fhevm/solidity/lib/FHE.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
+import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {IERC7984Receiver} from "../../../../interfaces/IERC7984Receiver.sol";
 import {ERC7984ERC20Wrapper, ERC7984} from "../../../../token/ERC7984/extensions/ERC7984ERC20Wrapper.sol";
 import {ERC7984Mock} from "../ERC7984Mock.sol";
@@ -11,6 +12,8 @@ contract ERC7984ERC20WrapperMock is ERC7984ERC20Wrapper, ERC7984Mock {
     bool public refuseFinalizeUnwrap;
     bool public silentlyFailUpdate;
     address public reenterOnTransferFrom;
+    address public callOnTransferFrom;
+    bytes public callOnTransferData;
 
     error FinalizeUnwrapRefused();
 
@@ -32,6 +35,12 @@ contract ERC7984ERC20WrapperMock is ERC7984ERC20Wrapper, ERC7984Mock {
     /// @dev Call the receiver callback of `account` whenever it sends tokens, as a transfer hook depositing into it would.
     function setReenterOnTransferFrom(address account) public {
         reenterOnTransferFrom = account;
+    }
+
+    /// @dev Call `account` with `data` whenever it sends tokens, as a transfer hook calling back into it would.
+    function setCallOnTransferFrom(address account, bytes calldata data) public {
+        callOnTransferFrom = account;
+        callOnTransferData = data;
     }
 
     function finalizeUnwrap(
@@ -61,6 +70,9 @@ contract ERC7984ERC20WrapperMock is ERC7984ERC20Wrapper, ERC7984Mock {
         transferred = super._update(operator, from, to, silentlyFailUpdate ? FHE.asEuint64(0) : amount, memo);
         if (from != address(0) && to != address(0) && from == reenterOnTransferFrom) {
             IERC7984Receiver(from).onConfidentialTransferReceived(operator, to, transferred, "");
+        }
+        if (from != address(0) && to != address(0) && from == callOnTransferFrom) {
+            Address.functionCall(from, callOnTransferData);
         }
     }
 }
