@@ -191,7 +191,7 @@ abstract contract BatcherConfidential is ReentrancyGuardTransient, IERC7984Recei
      * NOTE: Developers should consider adding additional restrictions to this function
      * if maintaining confidentiality of deposits is critical to the application.
      */
-    function dispatchBatch() public virtual {
+    function dispatchBatch() public virtual nonReentrant {
         uint256 batchId = _getAndIncreaseBatchId();
 
         euint64 amountToUnwrap = totalDeposits(batchId).allowTransient(address(fromToken()));

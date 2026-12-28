@@ -590,6 +590,18 @@ describe('BatcherConfidential', function () {
       );
     });
 
+    it('should not allow dispatching during the transfer', async function () {
+      await this.fromToken.setCallOnTransferFrom(
+        this.batcher,
+        this.batcher.interface.encodeFunctionData('dispatchBatch'),
+      );
+
+      await expect(this.batcher.quit(this.batchId, this.holder)).to.be.revertedWithCustomError(
+        this.batcher,
+        'ReentrancyGuardReentrantCall',
+      );
+    });
+
     describe('on behalf of', function () {
       it('should send tokens to the recipient, not the caller', async function () {
         await expect(
