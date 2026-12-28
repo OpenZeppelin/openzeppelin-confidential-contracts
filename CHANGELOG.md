@@ -1,6 +1,10 @@
 # openzeppelin-confidential-contracts
 
 
+## 0.6.0-rc.1 (2026-12-28)
+
+- `BatcherConfidential`: `dispatchBatch` is now `nonReentrant`.
+
 ## 0.6.0-rc.0 (2026-12-22)
 
 ### Token
