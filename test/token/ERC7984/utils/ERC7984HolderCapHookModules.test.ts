@@ -219,6 +219,21 @@ describe('ERC7984HolderCapHookModules', function () {
       ).to.eventually.equal(1);
     });
 
+    it('should not increment holder count when transferring an uninitialized zero handle to a non-holder', async function () {
+      await this.token['$_transfer(address,address,address,bytes32,bytes32)'](
+        this.anyone.address,
+        this.anyone.address,
+        this.recipient.address,
+        ethers.ZeroHash,
+        ethers.ZeroHash,
+      );
+
+      const afterHolderCount = await this.complianceModule.holderCount(this.token);
+      await expect(
+        fhevm.userDecryptEuint(FhevmType.euint64, afterHolderCount, this.complianceModule.target, this.admin),
+      ).to.eventually.equal(1);
+    });
+
     it('should not increment holder count on burn', async function () {
       await this.token['$_burn(address,uint64)'](this.holder, 1000);
 

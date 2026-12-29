@@ -143,6 +143,22 @@ describe('ERC7984Hooked', function () {
         .withArgs(this.holder.address);
     });
 
+    it('should allow internal transfers with an uninitialized zero handle when a module is installed', async function () {
+      await expect(
+        this.token['$_transfer(address,address,address,bytes32,bytes32)'](
+          this.anyone.address,
+          this.anyone.address,
+          this.recipient.address,
+          ethers.ZeroHash,
+          ethers.ZeroHash,
+        ),
+      )
+        .to.emit(this.hookModule, 'PreTransfer')
+        .withArgs(this.anyone.address)
+        .to.emit(this.hookModule, 'PostTransfer')
+        .withArgs(this.anyone.address);
+    });
+
     it('should call post-transfer hooks with the operator', async function () {
       await expect(this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 100n))
         .to.emit(this.hookModule, 'PostTransfer')

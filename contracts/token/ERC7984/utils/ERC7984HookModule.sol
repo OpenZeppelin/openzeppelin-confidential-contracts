@@ -33,7 +33,7 @@ abstract contract ERC7984HookModule is IERC7984HookModule, ERC165 {
         euint64 encryptedAmount
     ) public virtual returns (ebool) {
         require(
-            FHE.isAllowed(encryptedAmount, msg.sender),
+            !FHE.isInitialized(encryptedAmount) || FHE.isAllowed(encryptedAmount, msg.sender),
             ERC7984HookModuleUnauthorizedUseOfEncryptedAmount(encryptedAmount, msg.sender)
         );
         ebool compliant = _preTransfer(msg.sender, operator, from, to, encryptedAmount);
@@ -44,7 +44,7 @@ abstract contract ERC7984HookModule is IERC7984HookModule, ERC165 {
     /// @inheritdoc IERC7984HookModule
     function postTransfer(address operator, address from, address to, euint64 encryptedAmount) public virtual {
         require(
-            FHE.isAllowed(encryptedAmount, msg.sender),
+            !FHE.isInitialized(encryptedAmount) || FHE.isAllowed(encryptedAmount, msg.sender),
             ERC7984HookModuleUnauthorizedUseOfEncryptedAmount(encryptedAmount, msg.sender)
         );
         _postTransfer(msg.sender, operator, from, to, encryptedAmount);
@@ -81,7 +81,7 @@ abstract contract ERC7984HookModule is IERC7984HookModule, ERC165 {
      *
      * `operator` is the account that initiated the transfer.
      *
-     * NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {preTransfer}.
+     * NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {preTransfer} when initialized.
      */
     function _preTransfer(
         address /* token */,
@@ -99,7 +99,7 @@ abstract contract ERC7984HookModule is IERC7984HookModule, ERC165 {
      *
      * `operator` is the account that initiated the transfer.
      *
-     * NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {postTransfer}.
+     * NOTE: ACL allowance on `encryptedAmount` is already checked for `msg.sender` in {postTransfer} when initialized.
      */
     function _postTransfer(
         address /* token */,
