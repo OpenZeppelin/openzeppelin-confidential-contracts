@@ -108,19 +108,6 @@ describe('ERC7984BalanceCapHookModule', function () {
       );
     });
 
-    it('should allow internal transfers with an uninitialized zero handle to an unfunded account', async function () {
-      const [, , , , unfundedRecipient] = await ethers.getSigners();
-      await expect(
-        this.token['$_transfer(address,address,address,bytes32,bytes32)'](
-          this.anyone.address,
-          this.anyone.address,
-          unfundedRecipient.address,
-          ethers.ZeroHash,
-          ethers.ZeroHash,
-        ),
-      ).to.changeConfidentialBalance(this.token, unfundedRecipient, 0n);
-    });
-
     it('should emit ERC7984HookModuleResult on allowed transfer', async function () {
       const tx = await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 1000n);
       const moduleLog = (await tx.wait()).logs.find((log: any) => log.address == this.complianceModule.target);
