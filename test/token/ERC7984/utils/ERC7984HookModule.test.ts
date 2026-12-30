@@ -27,6 +27,17 @@ describe('ERC7984HookModule', function () {
   });
 
   describe('preTransfer', function () {
+    it('should allow an uninitialized encrypted amount', async function () {
+      const token = await ethers.deployContract('$ERC7984HookedMock', ['name', 'symbol', this.admin]);
+      await token.$_installModule(this.hookModule, '0x');
+
+      await expect(
+        token.$_runPreTransferHooks(this.holder.address, this.holder.address, this.recipient.address, ethers.ZeroHash),
+      )
+        .to.emit(this.hookModule, 'PreTransfer')
+        .withArgs(this.holder.address);
+    });
+
     it('should revert if the caller does not have access to the encrypted amount', async function () {
       const encryptedAmount = await fhevm
         .createEncryptedInput(this.hookModule.target, this.holder.address)
@@ -45,6 +56,14 @@ describe('ERC7984HookModule', function () {
   });
 
   describe('postTransfer', function () {
+    it('should allow an uninitialized encrypted amount', async function () {
+      await expect(
+        this.hookModule.postTransfer(this.holder.address, this.holder.address, this.recipient.address, ethers.ZeroHash),
+      )
+        .to.emit(this.hookModule, 'PostTransfer')
+        .withArgs(this.holder.address);
+    });
+
     it('should revert if the caller does not have access to the encrypted amount', async function () {
       const encryptedAmount = await fhevm
         .createEncryptedInput(this.hookModule.target, this.holder.address)
