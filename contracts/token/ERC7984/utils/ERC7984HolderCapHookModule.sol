@@ -82,8 +82,8 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
             // holder count after the transfer does not exceed the max. That count excludes `from` if it sends its
             // full balance (`fromExits`).
             //
-            // A zero amount needs no special case: zero is transferred whether or not it is marked compliant. This
-            // covers mints (`fromBalance` is zero) and is the only case where the subtraction can underflow.
+            // If `encryptedAmount` is zero the result does not matter, since zero is transferred either way. This is the
+            // only case where the subtraction can underflow (e.g. a zero mint, where `fromBalance` is zero).
             ebool fromExits = FHE.eq(fromBalance, encryptedAmount);
             ebool compliant = FHE.or(
                 FHE.ne(toBalance, 0),
