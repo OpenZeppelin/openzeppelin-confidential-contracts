@@ -36,9 +36,8 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
      *
      * `msg.sender` must be a module manager for `token`.
      *
-     * NOTE: The max holder count may be set below the current holder count. No holder is removed in that case: a
-     * transfer that adds a holder is only allowed if the holder count after the transfer does not exceed the max, and
-     * transfers to existing holders remain allowed.
+     * NOTE: The max holder count may be set below the current holder count. While the holder count is above the max,
+     * only transfers to existing holders (and burns) are allowed.
      **/
     function setMaxHolderCount(address token, uint64 maxHolderCount_) public virtual onlyModuleManager(token) {
         _setMaxHolderCount(token, maxHolderCount_);
@@ -79,13 +78,12 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
             _accessHandle(token, fromBalance);
             _accessHandle(token, toBalance);
 
-            // Transfers to an existing holder are always compliant, even if the holder count is above the cap (e.g.
-            // after the cap is lowered). Otherwise, `to` becomes a holder and `from` stops being one if it sends its
-            // full balance, so the transfer is compliant iff `holderCount - fromExits + 1 <= maxHolderCount`, written
-            // below as `holderCount - fromExits < maxHolderCount`.
+            // Transfers to existing holders are always allowed. A transfer to a new holder is only allowed if the
+            // holder count after the transfer does not exceed the max. That count excludes `from` if it sends its
+            // full balance (`fromExits`).
             //
             // A zero amount needs no special case: zero is transferred whether or not it is marked compliant. This
-            // covers mints (`fromBalance` is zero) and the only case where the subtraction can underflow.
+            // covers mints (`fromBalance` is zero) and is the only case where the subtraction can underflow.
             ebool fromExits = FHE.eq(fromBalance, encryptedAmount);
             ebool compliant = FHE.or(
                 FHE.ne(toBalance, 0),
