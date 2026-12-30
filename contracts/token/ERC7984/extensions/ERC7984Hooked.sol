@@ -114,6 +114,9 @@ abstract contract ERC7984Hooked is ERC7984, HandleAccessManager, IERC7984Hooked 
      *
      * Modified to run pre and post transfer hooks. Zero tokens are transferred if a module does not approve
      * the transfer. Hooks are passed the operator that initiated the update.
+     *
+     * NOTE: Contracts that override {_update} (such as {ERC7984Votes}) should be listed before {ERC7984Hooked} in the
+     * inheritance order, so hook modules run around the full update and never observe partially updated state.
      */
     function _update(
         address operator,
