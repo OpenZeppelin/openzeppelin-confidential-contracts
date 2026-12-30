@@ -8,7 +8,7 @@ import {ERC7984} from "./../../../../token/ERC7984/ERC7984.sol";
 import {ERC7984Hooked} from "./../../../../token/ERC7984/extensions/ERC7984Hooked.sol";
 import {ERC7984Mock} from "./../ERC7984Mock.sol";
 
-contract ERC7984HookedMock is ERC7984Hooked, ERC7984Mock, Ownable {
+contract ERC7984HookedMock is ERC7984Mock, ERC7984Hooked, Ownable {
     constructor(string memory name, string memory symbol, address admin) ERC7984Mock(name, symbol) Ownable(admin) {}
 
     function supportsInterface(bytes4 interfaceId) public view virtual override(ERC7984Hooked, ERC7984) returns (bool) {
