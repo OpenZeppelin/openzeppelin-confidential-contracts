@@ -37,7 +37,7 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
      * `msg.sender` must be a module manager for `token`.
      *
      * NOTE: The max holder count may be set below the current holder count. While the holder count is above the max,
-     * only transfers to existing holders (and burns) are allowed.
+     * transfers that would add a new holder are rejected.
      **/
     function setMaxHolderCount(address token, uint64 maxHolderCount_) public virtual onlyModuleManager(token) {
         _setMaxHolderCount(token, maxHolderCount_);
