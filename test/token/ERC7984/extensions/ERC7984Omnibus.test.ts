@@ -1,7 +1,8 @@
 import { $ERC7984OmnibusMock } from '../../../../types/contracts-exposed/mocks/token/ERC7984/extensions/ERC7984OmnibusMock.sol/$ERC7984OmnibusMock';
 import { getAcl } from '../../../helpers/acl';
+import { MAX_UINT48 } from '../../../helpers/constants';
 import { setOperator } from '../../../helpers/erc7984';
-import { callAndGetResultFromEmitter } from '../../../helpers/event';
+import { callAndGetResult, callAndGetResultFromEmitter } from '../../../helpers/event';
 import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 import { FhevmType } from '@fhevm/hardhat-plugin';
 import { expect } from 'chai';
@@ -27,7 +28,7 @@ describe('ERC7984Omnibus', function () {
         describe(withProof ? 'with transfer proof' : 'without transfer proof', function () {
           beforeEach(async function () {
             if (transferFrom) {
-              await setOperator(this.token, this.holder, this.operator.address, 999999999999);
+              await setOperator(this.token, this.holder, this.operator.address, MAX_UINT48);
             }
           });
 
@@ -171,6 +172,35 @@ describe('ERC7984Omnibus', function () {
           });
         });
       }
+
+      it('uninitialized amount handle', async function () {
+        if (transferFrom) {
+          await setOperator(this.token, this.holder, this.operator.address, MAX_UINT48);
+        }
+        const caller = transferFrom ? this.operator : this.holder;
+
+        const handles = [];
+        for (const address of [this.holder.address, this.subaccount.address]) {
+          const [handle] = await callAndGetResult(
+            this.token.connect(caller).createEncryptedAddress(address),
+            'EncryptedAddressCreated',
+          );
+          handles.push(handle);
+        }
+
+        const args = [this.recipient.address, ...handles, ethers.ZeroHash, '0x'];
+        if (transferFrom) {
+          args.unshift(this.holder.address);
+        }
+
+        const [, , , , transferred] = await callAndGetResult(
+          doConfidentialTransferOmnibus(this.token.connect(caller), transferFrom, args),
+          'OmnibusConfidentialTransfer',
+        );
+        await expect(
+          fhevm.userDecryptEuint(FhevmType.euint64, transferred, this.token.target, this.holder),
+        ).to.eventually.equal(0);
+      });
     });
   }
 
