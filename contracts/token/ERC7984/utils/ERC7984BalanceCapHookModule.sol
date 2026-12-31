@@ -16,9 +16,10 @@ import {ERC7984HookModule} from "./ERC7984HookModule.sol";
  *
  * This module is compatible with {ERC7984Hooked}.
  *
- * WARNING: This module notifies senders of the result of the pre-transfer hook. This can be used to leak
- * information about the balance of the recipient. This is a potential security risk and should be used
- * with caution. Production use-cases may want to remove this notification.
+ * WARNING: This module notifies senders of the result of the pre-transfer hook, even for amounts they do not hold
+ * and that are not transferred. This can be used to leak information about the balance of the recipient at no cost.
+ * This is a potential security risk and should be used with caution. Production use-cases may want to remove this
+ * notification. Senders can still learn the result from the transferred amount, but only by sending it.
  */
 contract ERC7984BalanceCapHookModule is ERC7984HookModule {
     /// @dev Emitted when the max balance for a given token is set.
