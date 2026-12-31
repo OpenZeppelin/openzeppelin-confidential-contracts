@@ -10,7 +10,8 @@ import {ERC7984} from "./../ERC7984.sol";
 
 /**
  * @dev Extension of {ERC7984} that emits additional events for omnibus transfers.
- * These events contain encrypted addresses for the sub-account sender and recipient.
+ * These events contain the encrypted sub-account sender and recipient supplied by the caller. When provided as existing
+ * handles (without an input proof), they are not checked to be encrypted addresses.
  *
  * NOTE: There is no onchain accounting for sub-accounts--integrators must track sub-account
  * balances externally.
