@@ -4,8 +4,6 @@
 pragma solidity ^0.8.26;
 
 import {FHE, euint64, externalEuint64, externalEaddress, eaddress} from "@fhevm/solidity/lib/FHE.sol";
-import {Calldata} from "@openzeppelin/contracts/utils/Calldata.sol";
-import {HandleHelper} from "./../../../utils/HandleHelper.sol";
 import {ERC7984} from "./../ERC7984.sol";
 
 /**
@@ -21,8 +19,6 @@ import {ERC7984} from "./../ERC7984.sol";
  * `inputProof`. The caller *must* already be allowed by ACL for each handle.
  */
 abstract contract ERC7984Omnibus is ERC7984 {
-    using HandleHelper for euint64;
-
     /**
      * @dev Emitted when a confidential transfer is made representing the onchain settlement of
      * an omnibus transfer from `sender` to `recipient` of amount `amount`. Settlement occurs between
@@ -68,19 +64,7 @@ abstract contract ERC7984Omnibus is ERC7984 {
     ) public virtual returns (euint64) {
         eaddress sender = FHE.fromExternal(externalSender, inputProof);
         eaddress recipient = FHE.fromExternal(externalRecipient, inputProof);
-        euint64 amount = FHE.fromExternal(externalAmount, inputProof);
 
-        return _confidentialTransferFromOmnibus(omnibusFrom, omnibusTo, sender, recipient, amount);
-    }
-
-    /// @dev Handles the ACL allowances, does the transfer without a callback, and emits {OmnibusConfidentialTransfer}.
-    function _confidentialTransferFromOmnibus(
-        address omnibusFrom,
-        address omnibusTo,
-        eaddress sender,
-        eaddress recipient,
-        euint64 amount
-    ) internal virtual returns (euint64) {
         FHE.allowThis(sender);
         FHE.allow(sender, omnibusFrom);
         FHE.allow(sender, omnibusTo);
@@ -89,12 +73,7 @@ abstract contract ERC7984Omnibus is ERC7984 {
         FHE.allow(recipient, omnibusFrom);
         FHE.allow(recipient, omnibusTo);
 
-        euint64 transferred = confidentialTransferFrom(
-            omnibusFrom,
-            omnibusTo,
-            amount.toExternal(),
-            Calldata.emptyBytes()
-        );
+        euint64 transferred = confidentialTransferFrom(omnibusFrom, omnibusTo, externalAmount, inputProof);
         emit OmnibusConfidentialTransfer(omnibusFrom, omnibusTo, sender, recipient, transferred);
         return transferred;
     }
