@@ -14,6 +14,10 @@ import {ERC7984HookModule} from "./ERC7984HookModule.sol";
  * it is not possible to guarantee that the number of holders is 0, so the module can not be installed.
  *
  * WARNING: This module may not function correctly with non-standard tokens such as fee on transfer.
+ *
+ * WARNING: When the holder count is at the cap, a transfer that would add a holder without removing one transfers
+ * zero, while the same transfer to an existing holder succeeds. Since senders can decrypt the transferred amount,
+ * they can learn whether an arbitrary account currently holds tokens.
  */
 contract ERC7984HolderCapHookModule is ERC7984HookModule {
     /// @dev Emitted when the max holder count for a given token is set.
