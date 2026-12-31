@@ -66,6 +66,7 @@ abstract contract ERC7984Omnibus is ERC7984 {
         externalEuint64 externalAmount,
         bytes calldata inputProof
     ) public virtual returns (euint64) {
+        require(!FHE.isAccountDenied(msg.sender), ERC7984SenderDenied(msg.sender));
         eaddress sender = FHE.fromExternal(externalSender, inputProof);
         eaddress recipient = FHE.fromExternal(externalRecipient, inputProof);
         euint64 amount = FHE.fromExternal(externalAmount, inputProof);
