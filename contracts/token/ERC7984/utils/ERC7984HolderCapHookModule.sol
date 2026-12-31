@@ -10,14 +10,18 @@ import {ERC7984HookModule} from "./ERC7984HookModule.sol";
 /**
  * @dev An ERC-7984 hook module that limits the number of holders for a given token.
  *
+ * The pre-transfer hook emits an encrypted compliance result via {ERC7984HookModule-_emitPreTransferResults}.
+ *
  * NOTE: This module must be installed prior to minting any tokens. After the total supply is initialized,
  * it is not possible to guarantee that the number of holders is 0, so the module can not be installed.
  *
  * WARNING: This module may not function correctly with non-standard tokens such as fee on transfer.
  *
- * WARNING: When the holder count is at the cap, a transfer that would add a holder without removing one transfers
- * zero, while the same transfer to an existing holder succeeds. Since senders can decrypt the transferred amount,
- * they can learn whether an arbitrary account currently holds tokens.
+ * WARNING: This module notifies senders of the result of the pre-transfer hook, even for amounts they do not hold.
+ * When the holder count is at the cap, a transfer that would add a holder without removing one is rejected, while
+ * the same transfer to an existing holder is accepted. Senders can therefore learn whether the cap is reached and
+ * whether an arbitrary account holds tokens. Removing the notification does not prevent this: senders can also
+ * decrypt the transferred amount, at the cost of sending it when the transfer is accepted.
  */
 contract ERC7984HolderCapHookModule is ERC7984HookModule {
     /// @dev Emitted when the max holder count for a given token is set.
@@ -71,7 +75,7 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
     ) internal override returns (ebool result) {
         result = super._preTransfer(token, operator, from, to, encryptedAmount);
 
-        // in non trivial cases, check compliance.
+        // in non trivial cases, check (and document) compliance.
         if (to != address(0) && to != from) {
             euint64 fromBalance = IERC7984(token).confidentialBalanceOf(from);
             euint64 toBalance = IERC7984(token).confidentialBalanceOf(to);
@@ -90,6 +94,7 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
                 FHE.asEuint64(FHE.and(FHE.eq(toBalance, encryptedZero), FHE.ne(encryptedAmount, encryptedZero)))
             );
             ebool compliant = FHE.le(adjustedHolderCount, maxHolderCount(token));
+            _emitPreTransferResults(token, from, to, encryptedAmount, compliant, bytes32(0));
 
             // integrate this module compliance result into the super result.
             result = FHE.and(result, compliant);
