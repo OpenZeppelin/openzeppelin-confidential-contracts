@@ -18,11 +18,8 @@ import {ERC7984HookModule} from "./ERC7984HookModule.sol";
  * WARNING: This module may not function correctly with non-standard tokens such as fee on transfer.
  *
  * WARNING: This module notifies senders of the result of the pre-transfer hook, even for amounts they do not hold.
- * When the holder count is at the cap, a transfer that would add a holder without removing one is rejected, while
- * the same transfer to an existing holder is accepted. Any account, including one that holds no tokens, can
- * therefore learn for free whether the cap is reached and whether an arbitrary account holds tokens. Removing the
- * notification restricts this to holders, who learn it from the transferred amount at the cost of sending it when
- * the transfer is accepted.
+ * When the holder count is at the cap, any account can probe arbitrary accounts to see if they hold tokens. Removing
+ * the notification restricts this to holders, who learn the result from the amount actually transferred.
  */
 contract ERC7984HolderCapHookModule is ERC7984HookModule {
     /// @dev Emitted when the max holder count for a given token is set.
