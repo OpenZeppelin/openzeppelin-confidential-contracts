@@ -73,6 +73,9 @@ abstract contract ERC7984 is IERC7984, ERC165 {
     /// @dev The given caller `caller` is not authorized for the current operation.
     error ERC7984UnauthorizedCaller(address caller);
 
+    /// @dev The `sender` is on the ACL deny list and cannot have the token grant ACL allowances on its behalf.
+    error ERC7984SenderDenied(address sender);
+
     constructor(string memory name_, string memory symbol_) {
         _name = name_;
         _symbol = symbol_;
@@ -134,13 +137,13 @@ abstract contract ERC7984 is IERC7984, ERC165 {
         externalEuint64 limit,
         bytes calldata inputProof
     ) public virtual {
+        bool unlimited = externalEuint64.unwrap(limit) == UNLIMITED_OPERATOR;
+        require(unlimited || !FHE.isAccountDenied(msg.sender), ERC7984SenderDenied(msg.sender));
         _setOperator(
             msg.sender,
             operator,
             until,
-            externalEuint64.unwrap(limit) == UNLIMITED_OPERATOR
-                ? euint64.wrap(UNLIMITED_OPERATOR)
-                : FHE.fromExternal(limit, inputProof)
+            unlimited ? euint64.wrap(UNLIMITED_OPERATOR) : FHE.fromExternal(limit, inputProof)
         );
     }
 
@@ -240,6 +243,7 @@ abstract contract ERC7984 is IERC7984, ERC165 {
      * `encryptedAmount` to request disclosure of the encrypted amount `encryptedAmount`.
      */
     function requestDiscloseEncryptedAmount(euint64 encryptedAmount) public virtual {
+        require(!FHE.isAccountDenied(msg.sender), ERC7984SenderDenied(msg.sender));
         require(
             FHE.isAllowed(encryptedAmount, msg.sender),
             ERC7984UnauthorizedUseOfEncryptedAmount(encryptedAmount, msg.sender)

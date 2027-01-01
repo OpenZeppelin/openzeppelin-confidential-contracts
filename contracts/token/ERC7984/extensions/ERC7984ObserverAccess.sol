@@ -28,6 +28,7 @@ abstract contract ERC7984ObserverAccess is ERC7984 {
         require(msg.sender == account || (msg.sender == oldObserver && newObserver == address(0)), Unauthorized());
         if (oldObserver != newObserver) {
             if (newObserver != address(0)) {
+                require(!FHE.isAccountDenied(account), ERC7984SenderDenied(account));
                 euint64 balanceHandle = confidentialBalanceOf(account);
                 if (FHE.isInitialized(balanceHandle)) {
                     FHE.allow(balanceHandle, newObserver);
