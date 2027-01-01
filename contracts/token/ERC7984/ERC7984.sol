@@ -125,10 +125,10 @@ abstract contract ERC7984 is IERC7984, ERC165 {
 
     /**
      * @dev See {IERC7984-setOperator}. Operators are given transient ACL allowance for the transferred amount of
-     * transfers they initiate: a contract operator can use it within the same transaction, but it does not allow
-     * decrypting the amount afterwards. For a limited operator, the holder and the operator are also given persistent
-     * ACL allowance (ability to decrypt) for the limit, which is renewed for the remaining limit after every move the
-     * operator initiates.
+     * transfers they initiate. An EOA operator cannot use it to decrypt the amount afterwards, but a contract operator
+     * can use it within the same transaction, including to grant persistent allowance. For a limited operator, the
+     * holder and the operator are also given persistent ACL allowance (ability to decrypt) for the limit, which is
+     * renewed for the remaining limit after every move the operator initiates.
      */
     function setOperator(
         address operator,
