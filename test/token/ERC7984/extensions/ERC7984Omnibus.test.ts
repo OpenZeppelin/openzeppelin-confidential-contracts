@@ -1,9 +1,10 @@
 import { $ERC7984OmnibusMock } from '../../../../types/contracts-exposed/mocks/token/ERC7984/extensions/ERC7984OmnibusMock.sol/$ERC7984OmnibusMock';
 import { getAcl } from '../../../helpers/acl';
 import { setOperator } from '../../../helpers/erc7984';
-import { callAndGetResultFromEmitter } from '../../../helpers/event';
+import { callAndGetResult, callAndGetResultFromEmitter } from '../../../helpers/event';
 import { shouldBehaveLikeERC7984 } from '../ERC7984.behavior';
 import { FhevmType } from '@fhevm/hardhat-plugin';
+import { anyValue } from '@nomicfoundation/hardhat-chai-matchers/withArgs';
 import { expect } from 'chai';
 import { ethers, fhevm } from 'hardhat';
 
@@ -211,6 +212,61 @@ describe('ERC7984Omnibus', function () {
           this.recipient,
         ),
       ).to.eventually.equal(100);
+    });
+  });
+
+  describe('_confidentialTransferFromOmnibus', function () {
+    beforeEach(async function () {
+      // Handles are allowed to the token and holder, not to operator or subaccount.
+      [this.senderHandle] = await callAndGetResult(
+        this.token.connect(this.holder).createEncryptedAddress(this.holder.address),
+        'EncryptedAddressCreated',
+      );
+      [this.recipientHandle] = await callAndGetResult(
+        this.token.connect(this.holder).createEncryptedAddress(this.subaccount.address),
+        'EncryptedAddressCreated',
+      );
+      [this.amountHandle] = await callAndGetResult(
+        this.token.connect(this.holder).createEncryptedAmount(95),
+        'EncryptedAmountCreated',
+      );
+    });
+
+    it('authorizes explicit operator without requiring caller ACL on amount', async function () {
+      await setOperator(this.token, this.holder, this.operator.address, 999999999999);
+
+      const tx = this.token
+        .connect(this.subaccount)
+        .$_confidentialTransferFromOmnibus(
+          this.operator.address,
+          this.holder.address,
+          this.recipient.address,
+          this.senderHandle,
+          this.recipientHandle,
+          this.amountHandle,
+        );
+
+      await expect(tx).to.changeConfidentialBalances(this.token, [this.holder, this.recipient], [-95n, 95n]);
+      await expect(tx)
+        .to.emit(this.token, 'OmnibusConfidentialTransfer')
+        .withArgs(this.holder.address, this.recipient.address, this.senderHandle, this.recipientHandle, anyValue);
+    });
+
+    it('reverts when explicit operator is not authorized', async function () {
+      await expect(
+        this.token
+          .connect(this.holder)
+          .$_confidentialTransferFromOmnibus(
+            this.operator.address,
+            this.holder.address,
+            this.recipient.address,
+            this.senderHandle,
+            this.recipientHandle,
+            this.amountHandle,
+          ),
+      )
+        .to.be.revertedWithCustomError(this.token, 'ERC7984UnauthorizedSpender')
+        .withArgs(this.holder.address, this.operator.address);
     });
   });
 

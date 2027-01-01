@@ -4,8 +4,6 @@
 pragma solidity ^0.8.26;
 
 import {FHE, euint64, externalEuint64, externalEaddress, eaddress} from "@fhevm/solidity/lib/FHE.sol";
-import {Calldata} from "@openzeppelin/contracts/utils/Calldata.sol";
-import {HandleHelper} from "./../../../utils/HandleHelper.sol";
 import {ERC7984} from "./../ERC7984.sol";
 
 /**
@@ -21,8 +19,6 @@ import {ERC7984} from "./../ERC7984.sol";
  * `inputProof`. The caller *must* already be allowed by ACL for each handle.
  */
 abstract contract ERC7984Omnibus is ERC7984 {
-    using HandleHelper for euint64;
-
     /**
      * @dev Emitted when a confidential transfer is made representing the onchain settlement of
      * an omnibus transfer from `sender` to `recipient` of amount `amount`. Settlement occurs between
@@ -38,7 +34,7 @@ abstract contract ERC7984Omnibus is ERC7984 {
         euint64 amount
     );
 
-    /// @dev Wraps the {confidentialTransfer-address-externalEuint64-bytes} function and emits the {OmnibusConfidentialTransfer} event.
+    /// @dev Similar to {confidentialTransfer-address-externalEuint64-bytes}, but also grants sub-account address allowances and emits {OmnibusConfidentialTransfer}.
     function confidentialTransferOmnibus(
         address omnibusTo,
         externalEaddress externalSender,
@@ -57,7 +53,7 @@ abstract contract ERC7984Omnibus is ERC7984 {
             );
     }
 
-    /// @dev Wraps the {confidentialTransferFrom-address-address-externalEuint64-bytes} function and emits the {OmnibusConfidentialTransfer} event.
+    /// @dev Similar to {confidentialTransferFrom-address-address-externalEuint64-bytes}, but also grants sub-account address allowances and emits {OmnibusConfidentialTransfer}.
     function confidentialTransferFromOmnibus(
         address omnibusFrom,
         address omnibusTo,
@@ -70,11 +66,18 @@ abstract contract ERC7984Omnibus is ERC7984 {
         eaddress recipient = FHE.fromExternal(externalRecipient, inputProof);
         euint64 amount = FHE.fromExternal(externalAmount, inputProof);
 
-        return _confidentialTransferFromOmnibus(omnibusFrom, omnibusTo, sender, recipient, amount);
+        return _confidentialTransferFromOmnibus(msg.sender, omnibusFrom, omnibusTo, sender, recipient, amount);
     }
 
-    /// @dev Handles the ACL allowances, does the transfer without a callback, and emits {OmnibusConfidentialTransfer}.
+    /**
+     * @dev Handles the ACL allowances, does the transfer without a callback, and emits {OmnibusConfidentialTransfer}.
+     * `operator` is the account that initiated the transfer (`msg.sender` for {confidentialTransferFromOmnibus}) and is
+     * forwarded to {_transfer}.
+     *
+     * NOTE: Does not check ACL access to `sender`, `recipient`, or `amount` for `operator` or `msg.sender`.
+     */
     function _confidentialTransferFromOmnibus(
+        address operator,
         address omnibusFrom,
         address omnibusTo,
         eaddress sender,
@@ -89,12 +92,7 @@ abstract contract ERC7984Omnibus is ERC7984 {
         FHE.allow(recipient, omnibusFrom);
         FHE.allow(recipient, omnibusTo);
 
-        euint64 transferred = confidentialTransferFrom(
-            omnibusFrom,
-            omnibusTo,
-            amount.toExternal(),
-            Calldata.emptyBytes()
-        );
+        euint64 transferred = _transfer(operator, omnibusFrom, omnibusTo, amount, bytes32(0));
         emit OmnibusConfidentialTransfer(omnibusFrom, omnibusTo, sender, recipient, transferred);
         return transferred;
     }
