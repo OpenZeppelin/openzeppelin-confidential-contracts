@@ -157,6 +157,32 @@ describe('ERC7984HolderCapHookModules', function () {
         .withArgs(holderCountHandle, maliciousCaller);
     });
 
+    it('should emit ERC7984HookModuleResult on allowed transfer', async function () {
+      const tx = await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 1000);
+      const moduleLog = (await tx.wait()).logs.find((log: any) => log.address == this.complianceModule.target);
+      const parsed = this.complianceModule.interface.parseLog(moduleLog);
+      expect(parsed.name).to.equal('ERC7984HookModuleResult');
+      expect(parsed.args.token).to.equal(this.token.target);
+      expect(parsed.args.from).to.equal(this.holder.address);
+      expect(parsed.args.to).to.equal(this.recipient.address);
+      await expect(
+        fhevm.userDecryptEbool(parsed.args.result, this.complianceModule.target, this.holder),
+      ).to.eventually.equal(true);
+    });
+
+    it('should emit ERC7984HookModuleResult on rejected transfer', async function () {
+      await this.complianceModule.connect(this.admin).setMaxHolderCount(this.token, 1);
+
+      const tx = await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 1000);
+      const moduleLog = (await tx.wait()).logs.find((log: any) => log.address == this.complianceModule.target);
+      const parsed = this.complianceModule.interface.parseLog(moduleLog);
+      expect(parsed.name).to.equal('ERC7984HookModuleResult');
+      expect(parsed.args.from).to.equal(this.holder.address);
+      await expect(
+        fhevm.userDecryptEbool(parsed.args.result, this.complianceModule.target, this.holder),
+      ).to.eventually.equal(false);
+    });
+
     it('should be allowed to transfer to an existing holder at cap', async function () {
       await this.complianceModule.connect(this.admin).setMaxHolderCount(this.token, 3);
 

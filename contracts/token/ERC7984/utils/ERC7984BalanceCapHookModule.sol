@@ -12,13 +12,13 @@ import {ERC7984HookModule} from "./ERC7984HookModule.sol";
  * @dev An ERC-7984 hook module that limits the balance of each investor.
  *
  * The cap is stored as an encrypted `euint64` value. The pre-transfer hook compares the recipient's prospective balance to the
- * encrypted cap and emits an encrypted compliance result via {ERC7984HookModule-_emitPreTransferResults}.
+ * encrypted cap.
  *
  * This module is compatible with {ERC7984Hooked}.
  *
- * WARNING: This module notifies senders of the result of the pre-transfer hook. This can be used to leak
- * information about the balance of the recipient. This is a potential security risk and should be used
- * with caution. Production use-cases may want to remove this notification.
+ * WARNING: Senders can decrypt the transferred amount, which is zero if the transfer would exceed the cap. Repeated
+ * transfers can therefore reveal information about the balance of the recipient, at the cost of sending the amounts
+ * that are accepted.
  */
 contract ERC7984BalanceCapHookModule is ERC7984HookModule {
     /// @dev Emitted when the max balance for a given token is set.
@@ -64,7 +64,7 @@ contract ERC7984BalanceCapHookModule is ERC7984HookModule {
         // super call
         result = super._preTransfer(token, operator, from, to, encryptedAmount);
 
-        // in non trivial cases, check (and document) compliance.
+        // in non trivial cases, check compliance.
         if (to != address(0) && to != from && FHE.isInitialized(maxBalance(token))) {
             euint64 balance = IERC7984(token).confidentialBalanceOf(to);
             _accessHandle(token, balance);
@@ -72,7 +72,6 @@ contract ERC7984BalanceCapHookModule is ERC7984HookModule {
             // Note, if the balance would result in an overflow, transfer will fail due to total supply overflow.
             (, euint64 futureBalance) = FHESafeMath.tryIncrease(balance, encryptedAmount);
             ebool compliant = FHE.le(futureBalance, maxBalance(token));
-            _emitPreTransferResults(token, from, to, encryptedAmount, compliant, bytes32(0));
 
             // integrate this module compliance result into the super result.
             result = FHE.and(result, compliant);
