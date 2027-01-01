@@ -177,6 +177,80 @@ describe('ERC7984HolderCapHookModules', function () {
         fhevm.userDecryptEuint(FhevmType.euint64, afterHolderCount, this.complianceModule.target, this.admin),
       ).to.eventually.equal(3);
     });
+
+    it('should not allow minting to a new holder at cap', async function () {
+      await this.complianceModule.connect(this.admin).setMaxHolderCount(this.token, 1);
+
+      await expect(this.token['$_mint(address,uint64)'](this.recipient, 1000)).to.changeConfidentialBalance(
+        this.token,
+        this.recipient,
+        0,
+      );
+    });
+
+    describe('when the holder count is above max holder count', function () {
+      beforeEach(async function () {
+        await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 1000);
+        await this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.others[0], 1000);
+
+        await this.complianceModule.connect(this.admin).setMaxHolderCount(this.token, 1);
+      });
+
+      it('should allow transfer to an existing holder', async function () {
+        await expect(
+          this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.recipient, 1000),
+        ).to.changeConfidentialBalances(this.token, [this.holder, this.recipient], [-1000, 1000]);
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.complianceModule.holderCount(this.token),
+            this.complianceModule.target,
+            this.admin,
+          ),
+        ).to.eventually.equal(3);
+      });
+
+      it('should allow holders to consolidate balances down to max holder count', async function () {
+        await expect(
+          this.token.connect(this.recipient)['confidentialTransfer(address,uint64)'](this.holder, 1000),
+        ).to.changeConfidentialBalances(this.token, [this.recipient, this.holder], [-1000, 1000]);
+        await expect(
+          this.token.connect(this.others[0])['confidentialTransfer(address,uint64)'](this.holder, 1000),
+        ).to.changeConfidentialBalances(this.token, [this.others[0], this.holder], [-1000, 1000]);
+
+        await expect(
+          fhevm.userDecryptEuint(
+            FhevmType.euint64,
+            await this.complianceModule.holderCount(this.token),
+            this.complianceModule.target,
+            this.admin,
+          ),
+        ).to.eventually.equal(1);
+      });
+
+      it('should allow minting to an existing holder', async function () {
+        await expect(this.token['$_mint(address,uint64)'](this.recipient, 1000)).to.changeConfidentialBalance(
+          this.token,
+          this.recipient,
+          1000,
+        );
+      });
+
+      it('should not allow transfer to a new holder', async function () {
+        await expect(
+          this.token.connect(this.holder)['confidentialTransfer(address,uint64)'](this.anyone, 1000),
+        ).to.changeConfidentialBalances(this.token, [this.holder, this.anyone], [0, 0]);
+      });
+
+      it('should not allow minting to a new holder', async function () {
+        await expect(this.token['$_mint(address,uint64)'](this.anyone, 1000)).to.changeConfidentialBalance(
+          this.token,
+          this.anyone,
+          0,
+        );
+      });
+    });
   });
 
   describe('_postTransfer', function () {

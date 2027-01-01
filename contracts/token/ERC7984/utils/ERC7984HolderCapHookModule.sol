@@ -35,6 +35,9 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
      * @dev Sets the max number of holders for the given token `token` to `maxHolderCount_`.
      *
      * `msg.sender` must be a module manager for `token`.
+     *
+     * NOTE: The max holder count may be set below the current holder count. While the holder count is above the max,
+     * transfers that would add a new holder are rejected.
      **/
     function setMaxHolderCount(address token, uint64 maxHolderCount_) public virtual onlyModuleManager(token) {
         _setMaxHolderCount(token, maxHolderCount_);
@@ -75,17 +78,17 @@ contract ERC7984HolderCapHookModule is ERC7984HookModule {
             _accessHandle(token, fromBalance);
             _accessHandle(token, toBalance);
 
-            euint64 encryptedZero = FHE.asEuint64(0);
-
-            // note, if from is address(0):
-            // - fromBalance is an encrypted zero
-            // - from will be (erroneously) removed from the holder count only encryptedAmount is a zero
-            // that is fine because if encryptedAmount is a zero, then this value is dropped anyway.
-            euint64 adjustedHolderCount = FHE.add(
-                FHE.sub(holderCount(token), FHE.asEuint64(FHE.eq(fromBalance, encryptedAmount))),
-                FHE.asEuint64(FHE.and(FHE.eq(toBalance, encryptedZero), FHE.ne(encryptedAmount, encryptedZero)))
+            // Transfers to existing holders are always allowed. A transfer to a new holder is only allowed if the
+            // holder count after the transfer does not exceed the max. That count excludes `from` if it sends its
+            // full balance (`fromExits`).
+            //
+            // If `encryptedAmount` is zero the result does not matter, since zero is transferred either way. This is the
+            // only case where the subtraction can underflow (e.g. a zero mint, where `fromBalance` is zero).
+            ebool fromExits = FHE.eq(fromBalance, encryptedAmount);
+            ebool compliant = FHE.or(
+                FHE.ne(toBalance, 0),
+                FHE.lt(FHE.sub(holderCount(token), FHE.asEuint64(fromExits)), maxHolderCount(token))
             );
-            ebool compliant = FHE.le(adjustedHolderCount, maxHolderCount(token));
 
             // integrate this module compliance result into the super result.
             result = FHE.and(result, compliant);
