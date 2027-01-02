@@ -12,6 +12,9 @@ import {ERC7984HookModule} from "./ERC7984HookModule.sol";
  *
  * NOTE: This module must be installed prior to minting any tokens. After the total supply is initialized,
  * it is not possible to guarantee that the number of holders is 0, so the module can not be installed.
+ * Any mint or burn initializes the total supply, even a zero-value one. On tokens where anyone can mint
+ * or burn (such as {ERC7984ERC20Wrapper}, through `wrap` or `unwrap`), deploy the token and install this
+ * module in the same transaction. Otherwise anyone can block installation in the meantime.
  *
  * WARNING: This module may not function correctly with non-standard tokens such as fee on transfer.
  */
